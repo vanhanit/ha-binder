@@ -222,6 +222,40 @@
         }
       }
     },
+    "log_odometer": {
+      "name": "Logga mätarställning",
+      "description": "Registrerar hur långt en bil har gått, så att Binder vet när det är dags för service.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Vilken Binder, om det finns flera."
+        },
+        "space": {
+          "name": "Utrymme",
+          "description": "Namn eller id. Behövs inte när bara ett utrymme är valt."
+        },
+        "asset": {
+          "name": "Bil eller annan egendom",
+          "description": "Dokumentets id i Binder."
+        },
+        "km": {
+          "name": "Mätarställning",
+          "description": "I kilometer."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "I dag om det utelämnas."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "Fritext."
+        },
+        "skip_existing": {
+          "name": "Inte två gånger per dag",
+          "description": "Hoppa över när det finns en ställning för samma egendom och datum."
+        }
+      }
+    },
     "add_expense": {
       "name": "Lägg till utgift",
       "description": "Registrerar en utgift för tokens person.",

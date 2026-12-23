@@ -66,6 +66,39 @@ log_office_day:
       default: true
       selector:
         boolean: {}
+log_odometer:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: binder
+    space:
+      selector:
+        text: {}
+    asset:
+      required: true
+      selector:
+        text: {}
+    km:
+      required: true
+      example: "{{ states('sensor.car_odometer') }}"
+      selector:
+        number:
+          min: 0
+          max: 10000000
+          step: 1
+          mode: box
+          unit_of_measurement: km
+    date:
+      selector:
+        date: {}
+    note:
+      selector:
+        text: {}
+    skip_existing:
+      default: true
+      selector:
+        boolean: {}
 add_expense:
   fields:
     config_entry_id:

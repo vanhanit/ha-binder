@@ -222,6 +222,40 @@
         }
       }
     },
+    "log_odometer": {
+      "name": "Kirjaa mittarilukema",
+      "description": "Kirjaa, kuinka paljon autolla on ajettu, jotta Binder tietää milloin on huollon aika.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Mikä Binder, jos niitä on useita."
+        },
+        "space": {
+          "name": "Tila",
+          "description": "Nimi tai tunniste. Ei tarvita, kun valittuna on vain yksi tila."
+        },
+        "asset": {
+          "name": "Auto tai muu omaisuus",
+          "description": "Asiakirjan tunniste Binderissa."
+        },
+        "km": {
+          "name": "Mittarilukema",
+          "description": "Kilometreinä."
+        },
+        "date": {
+          "name": "Päivä",
+          "description": "Tämä päivä, jos jätetään pois."
+        },
+        "note": {
+          "name": "Muistiinpano",
+          "description": "Vapaa teksti."
+        },
+        "skip_existing": {
+          "name": "Ei kahdesti päivässä",
+          "description": "Ohita, kun samalle kohteelle ja päivälle on jo lukema."
+        }
+      }
+    },
     "add_expense": {
       "name": "Lisää meno",
       "description": "Kirjaa menon tunnuksen henkilölle.",

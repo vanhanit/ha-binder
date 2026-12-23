@@ -222,6 +222,40 @@
         }
       }
     },
+    "log_odometer": {
+      "name": "Log odometer",
+      "description": "Records how far a car has gone, so that Binder knows when a service is due.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Which Binder, when there is more than one."
+        },
+        "space": {
+          "name": "Space",
+          "description": "Name or id. Not needed when only one space is chosen."
+        },
+        "asset": {
+          "name": "Car or other asset",
+          "description": "Id of its document in Binder."
+        },
+        "km": {
+          "name": "Odometer",
+          "description": "In kilometres."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Today when left out."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text."
+        },
+        "skip_existing": {
+          "name": "Not twice a day",
+          "description": "Skip when there is a reading for the same asset and date."
+        }
+      }
+    },
     "add_expense": {
       "name": "Add expense",
       "description": "Records an expense for the token's person.",

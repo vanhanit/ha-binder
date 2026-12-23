@@ -14,6 +14,8 @@ import voluptuous as vol
 
 from .conftest import CABIN, HOME, FakeBinder, setup
 
+CAR = "0195daf0-0000-7000-8000-0000000000ca"
+
 
 @pytest.fixture(autouse=True)
 async def _loaded(
@@ -61,6 +63,29 @@ async def test_office_day_once(hass: HomeAssistant, binder: FakeBinder) -> None:
     assert again["ids"] == first["ids"]
     forced = await call(hass, "log_office_day", space=HOME, skip_existing=False)
     assert forced["result"] == "added"
+
+
+async def test_odometer_once_a_day(hass: HomeAssistant, binder: FakeBinder) -> None:
+    data = {"space": HOME, "asset": CAR}
+    first = await call(hass, "log_odometer", **data, km="213400.6")
+    again = await call(hass, "log_odometer", **data, km=213_402)
+    assert (first["result"], again["result"]) == ("added", "skipped")
+    assert binder.posted(f"/spaces/{HOME}/entries") == [
+        {
+            "type": "odometer",
+            "entries": [
+                {"date": "2026-03-10", "fields": {"asset": CAR, "km": 213_401}}
+            ],
+        }
+    ]
+    other = await call(hass, "log_odometer", space=HOME, asset=HOME, km=1)
+    assert other["result"] == "added"
+
+
+@pytest.mark.parametrize("km", ["unavailable", "unknown", -1, "nan", "inf"])
+async def test_a_reading_is_a_number(hass: HomeAssistant, km: object) -> None:
+    with pytest.raises(vol.Invalid):
+        await call(hass, "log_odometer", space=HOME, asset=CAR, km=km)
 
 
 async def test_expense_once(hass: HomeAssistant, binder: FakeBinder) -> None:

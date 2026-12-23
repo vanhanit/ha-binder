@@ -16,6 +16,7 @@
   "services": {
     "add_entry": { "service": "mdi:playlist-plus" },
     "log_office_day": { "service": "mdi:office-building-plus" },
+    "log_odometer": { "service": "mdi:counter" },
     "add_expense": { "service": "mdi:cash-plus" },
     "upload_file": { "service": "mdi:file-upload" },
     "query_records": { "service": "mdi:database-search" }

@@ -56,6 +56,19 @@ LOG_OFFICE_DAY = vol.Schema(
         vol.Optional("skip_existing", default=True): cv.boolean,
     }
 )
+LOG_ODOMETER = vol.Schema(
+    {
+        **IN_SPACE,
+        vol.Optional("date"): cv.date,
+        vol.Required("asset"): cv.string,
+        # A sensor that is away gives a text, and the range stops nan and inf.
+        vol.Required("km"): vol.All(
+            vol.Coerce(float), vol.Range(min=0, max=10_000_000), round
+        ),
+        vol.Optional("note"): cv.string,
+        vol.Optional("skip_existing", default=True): cv.boolean,
+    }
+)
 ADD_EXPENSE = vol.Schema(
     {
         **IN_SPACE,
@@ -199,6 +212,21 @@ async def _log_office_day(call: ServiceCall) -> ServiceResponse:
     return result
 
 
+async def _log_odometer(call: ServiceCall) -> ServiceResponse:
+    entry = _entry(call)
+    result = await async_add_entry(
+        entry.runtime_data,
+        _space(entry, call.data.get(ATTR_SPACE)),
+        "odometer",
+        _day(call),
+        _given(call, "asset", "km", "note"),
+        # One reading for a day and an asset, though it has gone further since.
+        same=("asset",) if call.data["skip_existing"] else None,
+    )
+    await _wrote(entry)
+    return result
+
+
 async def _add_expense(call: ServiceCall) -> ServiceResponse:
     entry = _entry(call)
     result = await async_add_entry(
@@ -296,6 +324,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
     for name, handler, schema in (
         ("add_entry", _add_entry, ADD_ENTRY),
         ("log_office_day", _log_office_day, LOG_OFFICE_DAY),
+        ("log_odometer", _log_odometer, LOG_ODOMETER),
         ("add_expense", _add_expense, ADD_EXPENSE),
         ("upload_file", _upload_file, UPLOAD_FILE),
         ("query_records", _query_records, QUERY_RECORDS),

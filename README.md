@@ -31,7 +31,7 @@ In Binder, open **Settings, Connections** and make a token. Give only the spaces
 | Access | Works |
 |---|---|
 | Read | All entities and `query_records` |
-| Propose | Also `add_entry`, `log_office_day` and `add_expense`, which become proposals that you approve in Binder |
+| Propose | Also `add_entry`, `log_office_day`, `log_odometer` and `add_expense`, which become proposals that you approve in Binder |
 | Write | Also adding entries directly, adding and completing reminders, and `upload_file` |
 
 The token acts for you: office days, expenses and tax figures are yours. Two weeks before it ends, a notice under **Settings, System, Repairs** tells you to make a new one. When it has ended or is revoked, Home Assistant asks for a new one.
@@ -48,6 +48,7 @@ All take `config_entry_id` when there is more than one Binder, and `space` (name
 |---|---|
 | `binder.add_entry` | An entry of any type with entries: `type`, `date`, `fields` |
 | `binder.log_office_day` | `date`, `workplace`, `way`, `cost`, `currency`, `note`. Once per date unless `skip_existing: false` |
+| `binder.log_odometer` | `asset` (id of the car's document, the last part of its address), `km`, `date`, `note`. Once per car and date unless `skip_existing: false`. Needs Binder 0.3 |
 | `binder.add_expense` | `amount`, `currency`, `date`, `category`, `shop`, `note`. With `skip_existing: true`, not again with the same date, category, shop and note |
 | `binder.upload_file` | `path`, `folder`. Needs write access |
 | `binder.query_records` | `types`, `from`, `to`, `filters`, `group_by`, `sum`, `sort_by`, `limit`, `cursor`, `spaces` |
@@ -55,6 +56,25 @@ All take `config_entry_id` when there is more than one Binder, and `space` (name
 The writing ones answer with `result`: `added`, `proposed` or `skipped`. A proposed entry gets a file of its own for the month, so it can be approved whatever else changes meanwhile.
 
 `upload_file` reads only paths that Home Assistant allows: the media folders and `allowlist_external_dirs`. It cannot give the file instructions that make a job, because Binder lets only a person make jobs: what an AI is told to do must not come from a program. Make the job in Binder.
+
+With the odometer once a week, Binder knows about when the next service is due:
+
+```yaml
+triggers:
+  - trigger: time
+    at: "20:00:00"
+    weekday: sun
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.car_odometer
+    above: 0
+actions:
+  - action: binder.log_odometer
+    data:
+      space: Home
+      asset: 0195daf0-0000-7000-8000-0000000000ca
+      km: "{{ states('sensor.car_odometer') }}"
+```
 
 ```yaml
 - action: binder.query_records
