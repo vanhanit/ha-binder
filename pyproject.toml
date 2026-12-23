@@ -1,0 +1,45 @@
+[project]
+name = "ha-binder"
+version = "0.1.0"
+description = "Home Assistant integration for Binder: calendar, reminders, costs and records."
+requires-python = ">=3.14"
+license = "MIT"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = ["custom_components/binder/api/models.py", "custom_components/binder/api/operations.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PL", "PT", "ASYNC", "D"]
+ignore = ["D203", "D213", "PLR2004", "PLR0911", "PLR0913", "PLR0917", "D100", "D103", "D104"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "PLC0415"]
+"scripts/*" = ["T20"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components"]
+known-third-party = ["homeassistant", "pytest_homeassistant_custom_component"]
+combine-as-imports = true
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+ignore_missing_imports = true
+explicit_package_bases = true
+implicit_reexport = true
+
+# Home Assistant puts its own schema library in voluptuous's place at runtime,
+# while older versions use voluptuous itself. Its types are not checked.
+[[tool.mypy.overrides]]
+module = ["voluptuous", "voluptuous.*"]
+follow_imports = "skip"
+
+[tool.coverage.run]
+omit = ["custom_components/binder/api/models.py"]

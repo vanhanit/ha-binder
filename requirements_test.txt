@@ -1,0 +1,7 @@
+-r requirements_dev.txt
+pytest-homeassistant-custom-component==0.13.375
+ruff==0.17.8
+mypy==2.5.0
+pyyaml
+# Newer ones break the test plugin of this Home Assistant version.
+habluetooth==7.1.2
