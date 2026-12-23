@@ -8,15 +8,15 @@
 |---|---|
 | Calendar, one for each space | Everything with a date |
 | To-do list, one for each space | Reminders up to 400 days ahead. Completing one marks it done. New items become `reminder` records when the token may write |
-| Sensors: cost this month, this year, running contracts per month | In euro |
+| Sensors: cost this month, this year, running contracts per month | In the currency that the token's person has chosen in Binder. What is in others is in the attribute `other_currencies` of the last two. Nothing is converted |
 | Sensor: office days this year | Of the token's person |
-| Sensors: estimated household credit and commuting deduction | Of the token's person, over every space the token reads. Disabled until you enable them |
+| Sensors: estimated household credit and commuting deduction | In euro. Of the token's person, over every space the token reads. Disabled until you enable them |
 | Sensors: next due, overdue, waiting jobs | |
 | Binary sensor: connected | Whether the latest poll succeeded |
 
 Reminders are read every 5 minutes, calendars every 15 and sums every hour. Nothing is written to Binder unless you or your automation asks.
 
-It needs Binder with API **1.7.0** or newer and Home Assistant 2026.3 or newer. Setup says so when Binder is too old.
+It needs Binder with API **1.9.0** or newer and Home Assistant 2026.3 or newer. Setup says so when Binder is too old.
 
 ## Install
 
@@ -47,8 +47,8 @@ All take `config_entry_id` when there is more than one Binder, and `space` (name
 | Action | What it does |
 |---|---|
 | `binder.add_entry` | An entry of any type with entries: `type`, `date`, `fields` |
-| `binder.log_office_day` | `date`, `workplace`, `way`, `cost`, `note`. Once per date unless `skip_existing: false` |
-| `binder.add_expense` | `amount`, `date`, `category`, `shop`, `note`. With `skip_existing: true`, not again with the same date, category, shop and note |
+| `binder.log_office_day` | `date`, `workplace`, `way`, `cost`, `currency`, `note`. Once per date unless `skip_existing: false` |
+| `binder.add_expense` | `amount`, `currency`, `date`, `category`, `shop`, `note`. With `skip_existing: true`, not again with the same date, category, shop and note |
 | `binder.upload_file` | `path`, `folder`. Needs write access |
 | `binder.query_records` | `types`, `from`, `to`, `filters`, `group_by`, `sum`, `sort_by`, `limit`, `cursor`, `spaces` |
 

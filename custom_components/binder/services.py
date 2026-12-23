@@ -51,6 +51,7 @@ LOG_OFFICE_DAY = vol.Schema(
         vol.Optional("workplace"): cv.string,
         vol.Optional("way"): cv.string,
         vol.Optional("cost"): vol.Coerce(float),
+        vol.Optional("currency"): vol.All(cv.string, vol.Match(r"^[A-Z]{3}$")),
         vol.Optional("note"): cv.string,
         vol.Optional("skip_existing", default=True): cv.boolean,
     }
@@ -59,6 +60,7 @@ ADD_EXPENSE = vol.Schema(
     {
         **IN_SPACE,
         vol.Required("amount"): vol.Coerce(float),
+        vol.Optional("currency"): vol.All(cv.string, vol.Match(r"^[A-Z]{3}$")),
         vol.Optional("date"): cv.date,
         vol.Optional("category"): cv.string,
         vol.Optional("shop"): cv.string,
@@ -189,7 +191,7 @@ async def _log_office_day(call: ServiceCall) -> ServiceResponse:
         _space(entry, call.data.get(ATTR_SPACE)),
         "office_day",
         _day(call),
-        _given(call, "workplace", "way", "cost", "note"),
+        _given(call, "workplace", "way", "cost", "currency", "note"),
         # One office day for a person and date, whatever else it says.
         same=() if call.data["skip_existing"] else None,
     )
@@ -204,7 +206,7 @@ async def _add_expense(call: ServiceCall) -> ServiceResponse:
         _space(entry, call.data.get(ATTR_SPACE)),
         "expense",
         _day(call),
-        _given(call, "amount", "category", "shop", "note"),
+        _given(call, "amount", "currency", "category", "shop", "note"),
         # The amount is left out: a corrected sum is still the same expense.
         same=("category", "shop", "note") if call.data["skip_existing"] else None,
     )

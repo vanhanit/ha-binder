@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from abc import abstractmethod
 import asyncio
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from homeassistant.core import HomeAssistant
@@ -49,13 +51,30 @@ class FiguresData:
     """Sums. None means that Binder cannot tell."""
 
     day: date
-    cost_month: float
-    cost_year: float
-    running_monthly: float
+    currency: str
+    cost_month: Decimal
+    cost_year: Decimal
+    running_monthly: Decimal
     running_count: int
     office_days: int
     household_credit: float | None
     commuting_deduction: float | None
+    # Costs of the year and contracts in currencies that are not in the sums above.
+    other_costs: dict[str, float]
+    other_running: dict[str, float]
+
+
+def _exact(amounts: Iterable[float]) -> Decimal:
+    """Add amounts without the errors of floating point."""
+    return sum((Decimal(str(amount)) for amount in amounts), Decimal(0))
+
+
+def _by_currency(amounts: Iterable[tuple[str, float]]) -> dict[str, float]:
+    found: dict[str, list[float]] = {}
+    for currency, amount in amounts:
+        if amount:
+            found.setdefault(currency, []).append(amount)
+    return {key: float(_exact(found[key])) for key in sorted(found)}
 
 
 class BinderCoordinator[DataT](DataUpdateCoordinator[DataT]):
@@ -173,9 +192,11 @@ class FiguresCoordinator(BinderCoordinator[FiguresData]):
         warn_before_token_ends(self.hass, self.config_entry, await self.client.me())
         today = dt_util.now().date()
         spaces = list(self._status.data.spaces)
+        currency = await self.client.currency()
         reports = await asyncio.gather(
-            *(self.client.costs(space, today.year) for space in spaces)
+            *(self.client.costs(space, today.year, currency) for space in spaces)
         )
+        others = [other for report in reports for other in report.get("others", [])]
         running = [cost for report in reports for cost in report["running"]]
         office = await self.client.all_records(
             {
@@ -190,17 +211,15 @@ class FiguresCoordinator(BinderCoordinator[FiguresData]):
         commuting = tax.get("commuting")
         return FiguresData(
             day=today,
-            cost_month=round(
-                sum(
-                    month["amount"]
-                    for report in reports
-                    for month in report["months"]
-                    if month["month"] == today.month
-                ),
-                2,
+            currency=currency,
+            cost_month=_exact(
+                month["amount"]
+                for report in reports
+                for month in report["months"]
+                if month["month"] == today.month
             ),
-            cost_year=round(sum(report["amount"] for report in reports), 2),
-            running_monthly=round(sum(cost["monthly"] for cost in running), 2),
+            cost_year=_exact(report["amount"] for report in reports),
+            running_monthly=_exact(cost["monthly"] for cost in running),
             running_count=len(running),
             office_days=len(
                 {
@@ -211,6 +230,8 @@ class FiguresCoordinator(BinderCoordinator[FiguresData]):
             ),
             household_credit=household["credit"] if household else None,
             commuting_deduction=commuting["deduction"] if commuting else None,
+            other_costs=_by_currency((o["currency"], o["amount"]) for o in others),
+            other_running=_by_currency((o["currency"], o["monthly"]) for o in others),
         )
 
 

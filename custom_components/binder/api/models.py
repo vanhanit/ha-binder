@@ -18,6 +18,19 @@ class CreateSpace(TypedDict):
     name: str
 
 
+class Preferences(TypedDict):
+    currency: str
+
+
+class CurrencyList(TypedDict):
+    items: list[str]
+
+
+class CurrencySum(TypedDict):
+    currency: str
+    value: float
+
+
 class Person(TypedDict):
     id: str
     name: str
@@ -288,6 +301,8 @@ RecordQuery = TypedDict(
 class RecordSum(TypedDict):
     field: str
     value: float
+    currency: NotRequired[str]
+    others: NotRequired[list[CurrencySum]]
 
 
 class RecordGroup(TypedDict):
@@ -299,6 +314,9 @@ class RecordGroup(TypedDict):
 type ExportFormat = Literal['csv', 'pdf']
 
 
+type DecimalMark = Literal['comma', 'point']
+
+
 type Column = str
 
 
@@ -308,6 +326,7 @@ class ExportRecords(TypedDict):
     title: NotRequired[str]
     columns: NotRequired[list[Column]]
     language: Literal['en', 'sv', 'fi']
+    decimalMark: NotRequired[DecimalMark]
 
 
 class SavedList(TypedDict):
@@ -434,6 +453,7 @@ class CostCategory(TypedDict):
     title: NotRequired[LocalText]
     amount: float
     before: float
+    change: NotRequired[float]
 
 
 class RunningCost(TypedDict):
@@ -444,10 +464,21 @@ class RunningCost(TypedDict):
     ends: NotRequired[str]
 
 
-class CostReport(TypedDict):
-    year: int
+class CurrencyCosts(TypedDict):
+    currency: str
     amount: float
     before: float
+    monthly: float
+
+
+class CostReport(TypedDict):
+    year: int
+    currency: NotRequired[str]
+    amount: float
+    before: float
+    change: NotRequired[float]
+    monthly: NotRequired[float]
+    others: NotRequired[list[CurrencyCosts]]
     months: list[CostMonth]
     categories: list[CostCategory]
     running: list[RunningCost]

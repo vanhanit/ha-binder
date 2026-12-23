@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -19,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from . import BinderConfigEntry
 from .api.models import Reminder
-from .const import CURRENCY
+from .const import TAX_CURRENCY
 from .coordinator import FiguresCoordinator, FiguresData, StatusCoordinator, StatusData
 from .entity import BinderEntity
 
@@ -64,9 +65,11 @@ def _overdue(data: StatusData) -> int:
 class FiguresDescription(SensorEntityDescription):
     """A sensor of the sums."""
 
-    value: Callable[[FiguresData], float | int | None]
+    value: Callable[[FiguresData], Decimal | float | None]
     reset: Callable[[FiguresData], datetime] | None = None
     attributes: Callable[[FiguresData], dict[str, Any]] | None = None
+    # Known only when the sums have been read. None for a count.
+    currency: Callable[[FiguresData], str] | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -77,33 +80,47 @@ class StatusDescription(SensorEntityDescription):
     attributes: Callable[[StatusData], dict[str, Any]] | None = None
 
 
+def _others(amounts: dict[str, float]) -> dict[str, Any]:
+    """Name the sums in other currencies. Nothing is converted."""
+    return {"other_currencies": amounts} if amounts else {}
+
+
 def _money(
     key: str,
-    value: Callable[[FiguresData], float | None],
+    value: Callable[[FiguresData], Decimal | float | None],
     reset: Callable[[FiguresData], datetime] | None,
+    currency: Callable[[FiguresData], str] = lambda d: d.currency,
     **kwargs: Any,
 ) -> FiguresDescription:
     return FiguresDescription(
         key=key,
         translation_key=key,
         device_class=SensorDeviceClass.MONETARY,
-        native_unit_of_measurement=CURRENCY,
         state_class=SensorStateClass.TOTAL if reset else None,
         suggested_display_precision=2,
         value=value,
         reset=reset,
+        currency=currency,
         **kwargs,
     )
 
 
 FIGURES: tuple[FiguresDescription, ...] = (
     _money("cost_month", lambda d: d.cost_month, _month_start),
-    _money("cost_year", lambda d: d.cost_year, _year_start),
+    _money(
+        "cost_year",
+        lambda d: d.cost_year,
+        _year_start,
+        attributes=lambda d: _others(d.other_costs),
+    ),
     _money(
         "running_contracts",
         lambda d: d.running_monthly,
         None,
-        attributes=lambda d: {"contracts": d.running_count},
+        attributes=lambda d: {
+            "contracts": d.running_count,
+            **_others(d.other_running),
+        },
     ),
     FiguresDescription(
         key="office_days",
@@ -116,12 +133,14 @@ FIGURES: tuple[FiguresDescription, ...] = (
         "household_credit",
         lambda d: d.household_credit,
         _year_start,
+        lambda _: TAX_CURRENCY,
         entity_registry_enabled_default=False,
     ),
     _money(
         "commuting_deduction",
         lambda d: d.commuting_deduction,
         _year_start,
+        lambda _: TAX_CURRENCY,
         entity_registry_enabled_default=False,
     ),
 )
@@ -185,9 +204,16 @@ class FiguresSensor(BinderEntity[FiguresCoordinator], SensorEntity):
         return super().available and self.coordinator.data is not None
 
     @property
-    def native_value(self) -> float | int | None:
+    def native_value(self) -> Decimal | float | None:
         """Read the sum."""
         return self.entity_description.value(self.coordinator.data)
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        """Tell the currency of a sum."""
+        if (currency := self.entity_description.currency) is None:
+            return None
+        return currency(self.coordinator.data) if self.coordinator.data else None
 
     @property
     def last_reset(self) -> datetime | None:

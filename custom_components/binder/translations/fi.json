@@ -206,7 +206,11 @@
         },
         "cost": {
           "name": "Lippujen hinta",
-          "description": "Euroina."
+          "description": "Alla olevassa valuutassa."
+        },
+        "currency": {
+          "name": "Valuutta",
+          "description": "Koodi, esimerkiksi SEK. Jos tyhjä, käytetään Binderissä valitsemaasi."
         },
         "note": {
           "name": "Muistiinpano",
@@ -232,7 +236,11 @@
         },
         "amount": {
           "name": "Summa",
-          "description": "Euroina."
+          "description": "Alla olevassa valuutassa."
+        },
+        "currency": {
+          "name": "Valuutta",
+          "description": "Koodi, esimerkiksi SEK. Jos tyhjä, käytetään Binderissä valitsemaasi."
         },
         "date": {
           "name": "Päivä",

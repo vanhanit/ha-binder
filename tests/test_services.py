@@ -70,6 +70,17 @@ async def test_expense_once(hass: HomeAssistant, binder: FakeBinder) -> None:
     assert (await call(hass, "add_expense", **data, shop="A"))["result"] == "added"
 
 
+async def test_currency(hass: HomeAssistant, binder: FakeBinder) -> None:
+    await call(hass, "add_expense", space=HOME, amount=5, currency="SEK")
+    await call(hass, "log_office_day", space=HOME, cost=3, currency="SEK")
+    assert [
+        posted["entries"][0]["fields"]
+        for posted in binder.posted(f"/spaces/{HOME}/entries")
+    ] == [{"amount": 5.0, "currency": "SEK"}, {"cost": 3.0, "currency": "SEK"}]
+    with pytest.raises(vol.Invalid):
+        await call(hass, "add_expense", space=HOME, amount=5, currency="kr")
+
+
 async def test_propose(hass: HomeAssistant, binder: FakeBinder) -> None:
     binder.propose_only = True
     data = {"space": HOME, "date": "2026-02-28", "amount": 5, "skip_existing": True}

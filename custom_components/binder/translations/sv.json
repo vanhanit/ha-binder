@@ -206,7 +206,11 @@
         },
         "cost": {
           "name": "Biljettkostnad",
-          "description": "I euro."
+          "description": "I valutan nedan."
+        },
+        "currency": {
+          "name": "Valuta",
+          "description": "En kod som SEK. När fältet är tomt används den du har valt i Binder."
         },
         "note": {
           "name": "Anteckning",
@@ -232,7 +236,11 @@
         },
         "amount": {
           "name": "Belopp",
-          "description": "I euro."
+          "description": "I valutan nedan."
+        },
+        "currency": {
+          "name": "Valuta",
+          "description": "En kod som SEK. När fältet är tomt används den du har valt i Binder."
         },
         "date": {
           "name": "Datum",

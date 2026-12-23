@@ -44,6 +44,7 @@ class FakeBinder:
         self.records: list[dict[str, Any]] = []
         self.jobs: list[dict[str, Any]] = []
         self.costs: dict[str, dict[str, Any]] = {}
+        self.currency = "EUR"
         self.tax: dict[str, Any] = {"hasRules": False, "sources": []}
         self.proposals: dict[str, str] = {}
         self.sent: list[tuple[str, str, Any]] = []
@@ -112,6 +113,8 @@ class FakeBinder:
                     **({"expiresAt": self.token_ends} if self.token_ends else {}),
                 },
             }
+        if path == "/me/preferences":
+            return 200, {"currency": self.currency}
         if path == "/spaces":
             return 200, {"items": self.spaces}
         if path == "/reminders":
@@ -130,7 +133,14 @@ class FakeBinder:
         if path == "/costs":
             empty = {"amount": 0, "before": 0, "months": [], "running": []}
             report = self.costs.get(query["spaceId"], empty)
-            return 200, {"year": int(query["year"]), "categories": [], **report}
+            if query["currency"] != self.currency:
+                report = empty
+            return 200, {
+                "year": int(query["year"]),
+                "categories": [],
+                "currency": query["currency"],
+                **report,
+            }
         if path.startswith("/tax/"):
             return 200, {
                 "year": int(path[5:]),

@@ -23,6 +23,7 @@ from .api.models import (
     JobPage,
     Me,
     NewEntry,
+    Preferences,
     Proposal,
     Record,
     RecordList,
@@ -172,10 +173,16 @@ class BinderClient:
         )
         return cast(CalendarItemList, answer)["items"]
 
-    async def costs(self, space_id: str, year: int) -> CostReport:
+    async def currency(self) -> str:
+        """Read which currency the token's person uses most."""
+        answer = await self._request("getPreferences")
+        return cast(Preferences, answer)["currency"]
+
+    async def costs(self, space_id: str, year: int, currency: str) -> CostReport:
         """Read the costs of a year in a space."""
         answer = await self._request(
-            "getCosts", query={"spaceId": space_id, "year": year}
+            "getCosts",
+            query={"spaceId": space_id, "year": year, "currency": currency},
         )
         return cast(CostReport, answer)
 

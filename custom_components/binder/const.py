@@ -9,8 +9,8 @@ from typing import Final
 DOMAIN: Final = "binder"
 LOGGER = logging.getLogger(__package__)
 
-# The oldest API that has everything used here, such as when the token ends.
-MIN_API_VERSION: Final = "1.7.0"
+# The oldest API that has everything used here, such as currencies.
+MIN_API_VERSION: Final = "1.9.0"
 
 CONF_SPACES: Final = "spaces"
 
@@ -24,8 +24,8 @@ CALENDAR_DAYS: Final = 60
 # The most days the API gives in one call to /calendar.
 CALENDAR_MAX_DAYS: Final = 400
 
-# Binder counts all money in euro. The API has no field for the currency.
-CURRENCY: Final = "EUR"
+# Tax is only in euro.
+TAX_CURRENCY: Final = "EUR"
 
 EVENT_REMINDER_DUE: Final = "binder_reminder_due"
 

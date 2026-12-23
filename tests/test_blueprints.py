@@ -133,6 +133,7 @@ async def test_cost_at_month_change(
             "config_entry_id": "abc",
             "space": "Home",
             "amount": 81.46,
+            "currency": "EUR",
             "date": "2026-03-31",
             "category": "energy",
             "note": "Electricity",

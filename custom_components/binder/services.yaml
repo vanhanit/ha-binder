@@ -55,7 +55,10 @@ log_office_day:
           max: 1000000000
           step: 0.01
           mode: box
-          unit_of_measurement: EUR
+    currency:
+      example: SEK
+      selector:
+        text: {}
     note:
       selector:
         text: {}
@@ -80,7 +83,10 @@ add_expense:
           max: 1000000000
           step: 0.01
           mode: box
-          unit_of_measurement: EUR
+    currency:
+      example: SEK
+      selector:
+        text: {}
     date:
       selector:
         date: {}

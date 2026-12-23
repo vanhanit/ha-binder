@@ -79,6 +79,34 @@ def _fill(binder: FakeBinder) -> None:
     }
 
 
+async def test_costs_in_the_currency_of_the_person(
+    hass: HomeAssistant, binder: FakeBinder, entry: MockConfigEntry
+) -> None:
+    binder.currency = "SEK"
+    for space, amount in ((HOME, 0.1), (CABIN, 0.2)):
+        binder.costs[space] = {
+            "amount": amount,
+            "months": [{"month": 3, "amount": amount, "before": 0}],
+            "running": [{"monthly": amount}],
+            "others": [
+                {"currency": "EUR", "amount": amount, "before": 0, "monthly": 1.1}
+            ],
+        }
+    await setup(hass, entry)
+    for name in (
+        "cost_this_month",
+        "cost_this_year",
+        "running_contracts_per_month",
+    ):
+        state = hass.states.get(f"sensor.binder_{name}")
+        assert state.state == "0.3"
+        assert state.attributes["unit_of_measurement"] == "SEK"
+    year = hass.states.get("sensor.binder_cost_this_year")
+    assert year.attributes["other_currencies"] == {"EUR": 0.3}
+    contracts = hass.states.get("sensor.binder_running_contracts_per_month")
+    assert contracts.attributes["other_currencies"] == {"EUR": 2.2}
+
+
 async def test_sensors(
     hass: HomeAssistant, binder: FakeBinder, entry: MockConfigEntry
 ) -> None:
@@ -95,7 +123,7 @@ async def test_sensors(
     await setup(hass, entry)
     states = {s.entity_id: s for s in hass.states.async_all()}
     expected = {
-        "sensor.binder_cost_this_month": "200.5",
+        "sensor.binder_cost_this_month": "200.50",
         "sensor.binder_cost_this_year": "600",
         "sensor.binder_running_contracts_per_month": "19.0",
         "sensor.binder_office_days_this_year": "1",
@@ -202,7 +230,7 @@ async def test_setup_fails(
     await setup(hass, entry)
     assert entry.state is state
     if "api_version" in change:
-        assert "1.7.0" in str(entry.reason)
+        assert "1.9.0" in str(entry.reason)
 
 
 async def test_sums_may_fail_alone(

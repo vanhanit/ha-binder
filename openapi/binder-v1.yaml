@@ -1,13 +1,17 @@
 openapi: 3.0.3
 info:
   title: Binder API
-  version: 1.7.0
+  version: 1.9.0
   description: |
     The only source for the Binder REST API. Server and client code is generated from this file.
 
     Additions stay in v1. A breaking change needs a new major version beside this one.
     An answer may get more optional fields within v1, so a client has to ignore the ones it does not know.
     In a request, unknown fields are refused.
+
+    Amounts are decimal numbers of up to 15 digits with up to 6 of them after the point. They are exact:
+    read them as decimals, not as floating point, before calculating with them.
+    Amounts in different currencies are never added together, and nothing is converted.
   license:
     name: Private
     url: https://github.com/vanhanit/binder
@@ -142,6 +146,48 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Me' }
         default: { $ref: '#/components/responses/Problem' }
+  /me/preferences:
+    get:
+      tags: [People]
+      operationId: getPreferences
+      summary: Read what the user has chosen for every app and client. A client may read it too
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [People]
+      operationId: setPreferences
+      summary: Change what the user has chosen for every app and client. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Preferences' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Preferences' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /currencies:
+    get:
+      tags: [Records]
+      operationId: listCurrencies
+      summary: List the currencies that an amount can be in
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrencyList' }
+        default: { $ref: '#/components/responses/Problem' }
+
   /people:
     get:
       tags: [People]
@@ -812,6 +858,11 @@ paths:
           required: false
           description: Language of the file
           schema: { type: string, enum: [en, sv, fi] }
+        - name: decimalMark
+          in: query
+          required: false
+          description: How numbers are written. As the language does when missing
+          schema: { $ref: '#/components/schemas/DecimalMark' }
       responses:
         '200':
           description: OK
@@ -831,6 +882,10 @@ paths:
           required: true
           description: The year
           schema: { type: integer, format: int32, minimum: 1990, maximum: 2200 }
+        - name: currency
+          in: query
+          description: The currency of the report. EUR when missing. The answer names the others that there are costs in
+          schema: { type: string, pattern: '^[A-Z]{3}$', default: EUR }
       responses:
         '200':
           description: OK
@@ -1723,6 +1778,29 @@ components:
       required: [name]
       properties:
         name: { type: string, minLength: 1, maxLength: 100 }
+    Preferences:
+      type: object
+      additionalProperties: false
+      required: [currency]
+      properties:
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: SEK
+          description: Written into new records with amounts that do not name a currency. EUR until something else is chosen
+    CurrencyList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items: { type: array, items: { type: string }, description: 'Codes of ISO 4217, also of currencies that the euro has replaced' }
+    CurrencySum:
+      type: object
+      additionalProperties: false
+      required: [currency, value]
+      properties:
+        currency: { type: string }
+        value: { type: number, format: decimal }
     Me:
       type: object
       additionalProperties: false
@@ -1988,7 +2066,7 @@ components:
         fi: { type: string, maxLength: 100 }
     FieldKind:
       type: string
-      description: Money is an amount in the currency of the space. A document is a link to another document
+      description: Money is an amount in the currency that the field currency of the record names, and in euro when it has none. A document is a link to another document
       enum: [text, long_text, number, money, date, time, boolean, choice, person, document]
     FieldChoice:
       type: object
@@ -2102,7 +2180,7 @@ components:
       additionalProperties: false
       required: [field, operator]
       properties:
-        field: { type: string, maxLength: 50, description: 'Name of a field, or title, tag or person' }
+        field: { type: string, maxLength: 50, description: 'Name of a field, or title, tag, person or currency' }
         operator: { $ref: '#/components/schemas/FilterOperator' }
         values: { type: array, maxItems: 100, items: { type: string, maxLength: 200 } }
     RecordSort:
@@ -2122,7 +2200,7 @@ components:
         from: { type: string, format: date }
         to: { type: string, format: date, description: The last day that counts }
         filters: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/RecordFilter' } }
-        groupBy: { type: array, maxItems: 2, items: { type: string, maxLength: 50 }, description: 'Fields, or year, month, person, space or type' }
+        groupBy: { type: array, maxItems: 2, items: { type: string, maxLength: 50 }, description: 'Fields, or year, month, person, space, type or currency' }
         sum: { type: array, maxItems: 10, items: { type: string, maxLength: 50 }, description: Fields of the kinds number and money }
         sort: { $ref: '#/components/schemas/RecordSort' }
         cursor: { type: string, maxLength: 500 }
@@ -2133,7 +2211,12 @@ components:
       required: [field, value]
       properties:
         field: { type: string }
-        value: { type: number, format: decimal }
+        value: { type: number, format: decimal, description: 'Of a field of the kind money, only the records in currency' }
+        currency: { type: string, description: 'EUR for a field of the kind money, missing for others' }
+        others:
+          type: array
+          items: { $ref: '#/components/schemas/CurrencySum' }
+          description: The sums of the records in other currencies, one for each. Missing when there are none
     RecordGroup:
       type: object
       additionalProperties: false
@@ -2156,6 +2239,10 @@ components:
       type: string
       description: CSV opens in Excel. PDF is for printing and sending
       enum: [csv, pdf]
+    DecimalMark:
+      type: string
+      description: 1234,5 or 1234.5. As the language does when missing. In CSV it also decides what stands between columns
+      enum: [comma, point]
     ExportRecords:
       type: object
       additionalProperties: false
@@ -2166,6 +2253,7 @@ components:
         title: { type: string, maxLength: 200 }
         columns: { type: array, maxItems: 30, items: { type: string, maxLength: 50 } }
         language: { type: string, enum: [en, sv, fi] }
+        decimalMark: { $ref: '#/components/schemas/DecimalMark' }
     SavedList:
       type: object
       additionalProperties: false
@@ -2376,6 +2464,7 @@ components:
         title: { $ref: '#/components/schemas/LocalText' }
         amount: { type: number, format: decimal }
         before: { type: number, format: decimal }
+        change: { type: number, format: decimal, description: How much more than the year before }
     RunningCost:
       type: object
       additionalProperties: false
@@ -2386,17 +2475,33 @@ components:
         title: { type: string }
         monthly: { type: number, format: decimal }
         ends: { type: string, format: date }
+    CurrencyCosts:
+      type: object
+      additionalProperties: false
+      required: [currency, amount, before, monthly]
+      properties:
+        currency: { type: string }
+        amount: { type: number, format: decimal }
+        before: { type: number, format: decimal }
+        monthly: { type: number, format: decimal, description: Of the contracts that are valid now }
     CostReport:
       type: object
       additionalProperties: false
       required: [year, amount, before, months, categories, running]
       properties:
         year: { type: integer, format: int32 }
+        currency: { type: string, description: 'Of every amount in the report, except those in others' }
         amount: { type: number, format: decimal }
         before: { type: number, format: decimal }
+        change: { type: number, format: decimal, description: How much more than the year before }
+        monthly: { type: number, format: decimal, description: The sum of running }
+        others:
+          type: array
+          items: { $ref: '#/components/schemas/CurrencyCosts' }
+          description: The same in the other currencies that there are costs in. Missing when there are none
         months: { type: array, items: { $ref: '#/components/schemas/CostMonth' } }
         categories: { type: array, items: { $ref: '#/components/schemas/CostCategory' } }
-        running: { type: array, items: { $ref: '#/components/schemas/RunningCost' }, description: 'Contracts that are valid now, as a cost for each month' }
+        running: { type: array, items: { $ref: '#/components/schemas/RunningCost' }, description: 'Contracts that are valid now, as a cost for each month. Only those in currency' }
         skipped: { type: integer, format: int32, description: Records left out because something in them does not fit }
         sameBill: { type: integer, format: int32, description: Records left out because the same bill is there twice }
     CalendarItem:
@@ -2586,7 +2691,7 @@ components:
       additionalProperties: false
       required: [field]
       properties:
-        field: { type: string, maxLength: 50, description: 'Of the record type, or date' }
+        field: { type: string, maxLength: 50, description: 'Of the record type, or date or currency' }
         path: { type: string, maxLength: 200, description: 'Where it is in an item, for example price.total' }
         value: { type: string, maxLength: 1000, description: 'The same for all, instead of a path' }
     SetSource:
@@ -2662,7 +2767,13 @@ components:
         changedBy: { type: string, description: Name of the person }
     Fields:
       type: object
-      description: The type's own fields. Values are text, numbers, true or false, lists and objects
+      description: |
+        The type's own fields. Values are text, numbers, true or false, lists and objects.
+
+        A record of a type with a field of the kind money can also have the field currency, a code of GET /currencies.
+        It is for all amounts of the record. Without it they are in euro.
+        A new record that does not name one gets that of the user's preferences, when that is not EUR.
+        A change that does not name one keeps the one there is, and null takes it away.
       additionalProperties: true
     Document:
       type: object

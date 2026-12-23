@@ -13,11 +13,17 @@ blueprint:
   input:
     sensor:
       name: Cost this month
-      description: A sensor in euro that starts from zero each month.
+      description: A sensor of money that starts from zero each month.
       selector:
         entity:
           filter:
             domain: sensor
+    currency:
+      name: Currency
+      description: Of the sensor.
+      default: EUR
+      selector:
+        text:
     config_entry:
       name: Binder
       selector:
@@ -50,6 +56,7 @@ variables:
   config_entry: !input config_entry
   space: !input space
   note: !input note
+  currency: !input currency
   sensor: !input sensor
 conditions:
   - condition: template
@@ -71,6 +78,7 @@ actions:
       {% set data = {
         'config_entry_id': config_entry,
         'amount': amount | float | round(2),
+        'currency': currency,
         'date': (now().date().replace(day=1) - timedelta(days=1)).isoformat(),
         'category': 'energy',
         'note': note,

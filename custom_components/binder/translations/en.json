@@ -206,7 +206,11 @@
         },
         "cost": {
           "name": "Cost of tickets",
-          "description": "In euro."
+          "description": "In the currency below."
+        },
+        "currency": {
+          "name": "Currency",
+          "description": "A code such as SEK. When empty, the one you have chosen in Binder."
         },
         "note": {
           "name": "Note",
@@ -232,7 +236,11 @@
         },
         "amount": {
           "name": "Amount",
-          "description": "In euro."
+          "description": "In the currency below."
+        },
+        "currency": {
+          "name": "Currency",
+          "description": "A code such as SEK. When empty, the one you have chosen in Binder."
         },
         "date": {
           "name": "Date",
