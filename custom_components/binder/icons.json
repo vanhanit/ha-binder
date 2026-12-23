@@ -1,0 +1,23 @@
+{
+  "entity": {
+    "calendar": { "calendar": { "default": "mdi:calendar-text" } },
+    "sensor": {
+      "cost_month": { "default": "mdi:cash" },
+      "cost_year": { "default": "mdi:cash-multiple" },
+      "running_contracts": { "default": "mdi:file-sign" },
+      "office_days": { "default": "mdi:office-building" },
+      "household_credit": { "default": "mdi:broom" },
+      "commuting_deduction": { "default": "mdi:train-car" },
+      "next_due": { "default": "mdi:calendar-clock" },
+      "overdue": { "default": "mdi:alert-circle-outline" },
+      "waiting_jobs": { "default": "mdi:tray-full" }
+    }
+  },
+  "services": {
+    "add_entry": { "service": "mdi:playlist-plus" },
+    "log_office_day": { "service": "mdi:office-building-plus" },
+    "add_expense": { "service": "mdi:cash-plus" },
+    "upload_file": { "service": "mdi:file-upload" },
+    "query_records": { "service": "mdi:database-search" }
+  }
+}

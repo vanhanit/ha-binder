@@ -1,0 +1,351 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Yhdistä Binderiin",
+        "data": {
+          "url": "Osoite",
+          "token": "Tunnus (token)"
+        },
+        "data_description": {
+          "url": "Osoite, jossa avaat Binderin, esimerkiksi {example}.",
+          "token": "Luodaan Binderissä kohdassa Asetukset, Yhteydet. Anna vain tarvittavat tilat ja oikeudet."
+        }
+      },
+      "insecure": {
+        "title": "Yhteyttä ei ole salattu",
+        "description": "Osoite käyttää http-yhteyttä, joten tunnus ja tietosi kulkevat kotiverkossa muiden luettavissa. Käytä https-yhteyttä, jos voit. Lähetä jatkaaksesi silti."
+      },
+      "spaces": {
+        "title": "Valitse tilat",
+        "data": {
+          "spaces": "Tilat"
+        },
+        "data_description": {
+          "spaces": "Kukin saa kalenterin ja tehtävälistan, ja ne lasketaan mukaan antureihin."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Tarvitaan uusi tunnus",
+        "description": "Tunnus on vanhentunut tai peruttu. Luo uusi Binderissä kohdassa Asetukset, Yhteydet.",
+        "data": {
+          "token": "Tunnus (token)"
+        },
+        "data_description": {
+          "token": "Luodaan Binderissä kohdassa Asetukset, Yhteydet. Anna vain tarvittavat tilat ja oikeudet."
+        }
+      },
+      "reconfigure": {
+        "title": "Muuta yhteyttä",
+        "description": "Jätä tunnus tyhjäksi, niin nykyinen säilyy.",
+        "data": {
+          "url": "Osoite",
+          "token": "Tunnus (token)"
+        },
+        "data_description": {
+          "url": "Osoite, jossa avaat Binderin, esimerkiksi {example}.",
+          "token": "Luodaan Binderissä kohdassa Asetukset, Yhteydet. Anna vain tarvittavat tilat ja oikeudet."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Binderiin ei saatu yhteyttä tästä osoitteesta.",
+      "invalid_auth": "Tunnus ei kelpaa.",
+      "api_too_old": "Binder on liian vanha: sen API on {found}, ja tarvitaan {required} tai uudempi. Päivitä Binder.",
+      "no_spaces": "Tunnus ei anna pääsyä yhteenkään tilaan.",
+      "invalid_url": "Tämä ei ole kelvollinen osoite.",
+      "https_required": "Käytä https-yhteyttä. Pelkkä http sallitaan vain kotiverkon osoitteille.",
+      "token_required": "Anna uudelle osoitteelle tunnus.",
+      "choose_space": "Valitse vähintään yksi tila.",
+      "unknown": "Odottamaton virhe. Katso loki."
+    },
+    "abort": {
+      "already_configured": "Tämä henkilö on jo määritetty.",
+      "reauth_successful": "Uusi tunnus on käytössä.",
+      "reconfigure_successful": "Yhteyttä muutettiin.",
+      "wrong_account": "Tunnus kuuluu eri henkilölle kuin aiemmin."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "Yhdistetty"
+      }
+    },
+    "sensor": {
+      "cost_month": {
+        "name": "Kulut tässä kuussa"
+      },
+      "cost_year": {
+        "name": "Kulut tänä vuonna"
+      },
+      "running_contracts": {
+        "name": "Voimassa olevat sopimukset kuukaudessa"
+      },
+      "office_days": {
+        "name": "Toimistopäivät tänä vuonna",
+        "unit_of_measurement": "päivää"
+      },
+      "household_credit": {
+        "name": "Arvioitu kotitalousvähennys"
+      },
+      "commuting_deduction": {
+        "name": "Arvioitu matkakuluvähennys"
+      },
+      "next_due": {
+        "name": "Seuraava määräaika"
+      },
+      "overdue": {
+        "name": "Myöhässä"
+      },
+      "waiting_jobs": {
+        "name": "Odottavat työt"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Binderiin ei saatu yhteyttä."
+    },
+    "invalid_auth": {
+      "message": "Tunnus ei ole enää voimassa."
+    },
+    "api_too_old": {
+      "message": "Binder on liian vanha: sen API on {found}, ja tarvitaan {required} tai uudempi. Päivitä Binder."
+    },
+    "no_spaces": {
+      "message": "Tunnus ei enää yllä valittuihin tiloihin."
+    },
+    "propose_only": {
+      "message": "Tunnus saa tilassa vain ehdottaa muutoksia, eikä tätä voi ehdottaa. Tarvitaan kirjoitusoikeus."
+    },
+    "forbidden": {
+      "message": "Tunnuksella ei saa tehdä tätä. Sillä voi vain lukea tilaa, tai henkilön rooli ei salli sitä."
+    },
+    "refused": {
+      "message": "Binder kieltäytyi: {detail}"
+    },
+    "title_needed": {
+      "message": "Muistutus tarvitsee otsikon."
+    },
+    "not_found": {
+      "message": "Muistutus ei ole enää luettelossa."
+    },
+    "only_done": {
+      "message": "Muistutuksen voi Home Assistantista vain merkitä tehdyksi. Muokkaa sitä Binderissä."
+    },
+    "not_loaded": {
+      "message": "Yhtään Binderiä ei ole määritetty ja ladattu."
+    },
+    "choose_entry": {
+      "message": "Bindereitä on useita. Kerro kumpi kentässä config_entry_id."
+    },
+    "choose_space": {
+      "message": "Valittuna on useita tiloja. Kerro mikä kentässä space."
+    },
+    "unknown_space": {
+      "message": "Valittua tilaa {space} ei ole."
+    },
+    "unknown_type": {
+      "message": "Tilassa ei ole tyyppiä {type}."
+    },
+    "not_an_entry": {
+      "message": "Tyypin {type} tietueet ovat asiakirjoja, eivät rivejä."
+    },
+    "unknown_field": {
+      "message": "Tyypissä ei ole kenttää {field}."
+    },
+    "bad_choice": {
+      "message": "Kentässä {field} ei ole tällaista vaihtoehtoa."
+    },
+    "missing_field": {
+      "message": "Kenttä {field} tarvitaan."
+    },
+    "path_not_allowed": {
+      "message": "Home Assistant ei salli tämän polun lukemista. Lisää kansio asetukseen allowlist_external_dirs."
+    },
+    "no_such_file": {
+      "message": "Polussa ei ole luettavaa tiedostoa."
+    }
+  },
+  "services": {
+    "add_entry": {
+      "name": "Lisää rivi",
+      "description": "Lisää minkä tahansa rivityypin rivin. Vain ehdottamaan saava tunnus tekee ehdotuksen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Mikä Binder, jos niitä on useita."
+        },
+        "space": {
+          "name": "Tila",
+          "description": "Nimi tai tunniste. Ei tarvita, kun valittuna on vain yksi tila."
+        },
+        "type": {
+          "name": "Tyyppi",
+          "description": "Esimerkiksi work_hours."
+        },
+        "date": {
+          "name": "Päivä",
+          "description": "Tämä päivä, jos jätetään pois."
+        },
+        "fields": {
+          "name": "Kentät",
+          "description": "Tyypin kentät."
+        }
+      }
+    },
+    "log_office_day": {
+      "name": "Kirjaa toimistopäivä",
+      "description": "Kirjaa toimistopäivän tunnuksen henkilölle.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Mikä Binder, jos niitä on useita."
+        },
+        "space": {
+          "name": "Tila",
+          "description": "Nimi tai tunniste. Ei tarvita, kun valittuna on vain yksi tila."
+        },
+        "date": {
+          "name": "Päivä",
+          "description": "Tämä päivä, jos jätetään pois."
+        },
+        "workplace": {
+          "name": "Työpaikka",
+          "description": "Työpaikka-asiakirjan tunniste."
+        },
+        "way": {
+          "name": "Kulkutapa",
+          "description": "Miten kuljit sinne."
+        },
+        "cost": {
+          "name": "Lippujen hinta",
+          "description": "Euroina."
+        },
+        "note": {
+          "name": "Muistiinpano",
+          "description": "Vapaa teksti."
+        },
+        "skip_existing": {
+          "name": "Ohita, jos on jo",
+          "description": "Älä tee mitään, jos päivä on jo kirjattu tai ehdotettu."
+        }
+      }
+    },
+    "add_expense": {
+      "name": "Lisää meno",
+      "description": "Kirjaa menon tunnuksen henkilölle.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Mikä Binder, jos niitä on useita."
+        },
+        "space": {
+          "name": "Tila",
+          "description": "Nimi tai tunniste. Ei tarvita, kun valittuna on vain yksi tila."
+        },
+        "amount": {
+          "name": "Summa",
+          "description": "Euroina."
+        },
+        "date": {
+          "name": "Päivä",
+          "description": "Tämä päivä, jos jätetään pois."
+        },
+        "category": {
+          "name": "Luokka",
+          "description": "Jokin menotyypin luokista."
+        },
+        "shop": {
+          "name": "Kauppa",
+          "description": "Missä maksettiin."
+        },
+        "note": {
+          "name": "Muistiinpano",
+          "description": "Vapaa teksti."
+        },
+        "skip_existing": {
+          "name": "Ohita, jos on jo",
+          "description": "Älä tee mitään, jos päivällä on jo meno samalla luokalla, kaupalla ja muistiinpanolla."
+        }
+      }
+    },
+    "upload_file": {
+      "name": "Lähetä tiedosto",
+      "description": "Lähettää tiedoston Home Assistantista Binderiin. Tarvitsee kirjoitusoikeuden.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Mikä Binder, jos niitä on useita."
+        },
+        "space": {
+          "name": "Tila",
+          "description": "Nimi tai tunniste. Ei tarvita, kun valittuna on vain yksi tila."
+        },
+        "path": {
+          "name": "Polku",
+          "description": "Polku, jonka Home Assistant saa lukea."
+        },
+        "folder": {
+          "name": "Kansio",
+          "description": "Minne asiakirja tulee tilassa."
+        }
+      }
+    },
+    "query_records": {
+      "name": "Hae tietueita",
+      "description": "Hakee, ryhmittelee ja summaa tietueita valituista tiloista.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Mikä Binder, jos niitä on useita."
+        },
+        "spaces": {
+          "name": "Tilat",
+          "description": "Kaikki valitut tilat, jos jätetään pois."
+        },
+        "types": {
+          "name": "Tyypit",
+          "description": "Tietuetyypit, esimerkiksi expense."
+        },
+        "from": {
+          "name": "Alkaen",
+          "description": "Ensimmäinen päivä."
+        },
+        "to": {
+          "name": "Asti",
+          "description": "Viimeinen päivä."
+        },
+        "filters": {
+          "name": "Suodattimet",
+          "description": "Luettelo: field, operator ja values."
+        },
+        "group_by": {
+          "name": "Ryhmittely",
+          "description": "Enintään kaksi: kenttä, year, month, person, space tai type."
+        },
+        "sum": {
+          "name": "Summa",
+          "description": "Summattavat luku- ja rahakentät."
+        },
+        "sort_by": {
+          "name": "Järjestys",
+          "description": "Kenttä."
+        },
+        "descending": {
+          "name": "Laskeva",
+          "description": "Suurin tai uusin ensin."
+        },
+        "limit": {
+          "name": "Raja",
+          "description": "Enimmäismäärä, 0 antaa vain summat."
+        },
+        "cursor": {
+          "name": "Kohdistin",
+          "description": "Edellisen sivun nextCursor."
+        }
+      }
+    }
+  }
+}

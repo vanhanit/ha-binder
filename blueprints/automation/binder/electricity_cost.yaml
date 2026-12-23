@@ -1,0 +1,79 @@
+blueprint:
+  name: "Binder: store the month's electricity cost"
+  description: >-
+    At the start of a month, record the cost of the month before as an expense in
+    Binder, dated on its last day. It is not recorded twice. Works with a sensor
+    that starts from zero each month, such as Cost this month of Electricity Cost
+    Tracker, and with a utility meter of a cost (its last_period).
+  domain: automation
+  author: vanhanit
+  source_url: https://github.com/vanhanit/ha-binder/blob/main/blueprints/automation/binder/electricity_cost.yaml
+  homeassistant:
+    min_version: "2026.3.0"
+  input:
+    sensor:
+      name: Cost this month
+      description: A sensor in euro that starts from zero each month.
+      selector:
+        entity:
+          filter:
+            domain: sensor
+    config_entry:
+      name: Binder
+      selector:
+        config_entry:
+          integration: binder
+    space:
+      name: Space
+      description: Name or id. Leave empty when only one space is chosen.
+      default: ""
+      selector:
+        text:
+    note:
+      name: Note
+      description: Also tells this expense apart from others, so keep it the same.
+      default: Electricity
+      selector:
+        text:
+
+mode: queued
+triggers:
+  # A utility meter keeps the sum of the month before in an attribute.
+  - trigger: time
+    at: "06:00:00"
+    id: last_period
+  # Other sensors: their first change of a month still knows the month before.
+  - trigger: state
+    entity_id: !input sensor
+    id: reset
+variables:
+  config_entry: !input config_entry
+  space: !input space
+  note: !input note
+  sensor: !input sensor
+conditions:
+  - condition: template
+    value_template: >-
+      {% if trigger.id == 'last_period' %}
+        {{ now().day == 1 and is_number(state_attr(sensor, 'last_period')) }}
+      {% else %}
+        {{ state_attr(sensor, 'last_period') is none
+           and trigger.from_state is not none
+           and is_number(trigger.from_state.state)
+           and (trigger.from_state.last_changed | as_local).strftime('%Y-%m')
+               != now().strftime('%Y-%m') }}
+      {% endif %}
+actions:
+  - action: binder.add_expense
+    data: >-
+      {% set amount = state_attr(sensor, 'last_period')
+         if trigger.id == 'last_period' else trigger.from_state.state %}
+      {% set data = {
+        'config_entry_id': config_entry,
+        'amount': amount | float | round(2),
+        'date': (now().date().replace(day=1) - timedelta(days=1)).isoformat(),
+        'category': 'energy',
+        'note': note,
+        'skip_existing': true } %}
+      {% if space %}{% set data = dict(data, space=space) %}{% endif %}
+      {{ data }}

@@ -1,0 +1,91 @@
+blueprint:
+  name: "Binder: log an office day"
+  description: >-
+    When a person has been in the office zone for some hours, record an office day
+    in Binder, once per day. With a token that may only propose, it becomes a
+    proposal that you approve in Binder.
+  domain: automation
+  author: vanhanit
+  source_url: https://github.com/vanhanit/ha-binder/blob/main/blueprints/automation/binder/office_day.yaml
+  homeassistant:
+    min_version: "2026.3.0"
+  input:
+    person:
+      name: Person
+      description: The person of the Binder token. The office day is recorded for them.
+      selector:
+        entity:
+          filter:
+            domain: person
+    zone:
+      name: Office
+      selector:
+        entity:
+          filter:
+            domain: zone
+    hours:
+      name: Hours at the office
+      default: 4
+      selector:
+        number:
+          min: 0.5
+          max: 12
+          step: 0.5
+          unit_of_measurement: h
+    config_entry:
+      name: Binder
+      selector:
+        config_entry:
+          integration: binder
+    space:
+      name: Space
+      description: Name or id. Leave empty when only one space is chosen.
+      default: ""
+      selector:
+        text:
+    way:
+      name: Way of travel
+      default: ""
+      selector:
+        select:
+          custom_value: true
+          options:
+            - car
+            - public_transport
+            - bicycle
+            - motorcycle
+            - moped
+            - walk
+            - other
+    then:
+      name: Afterwards
+      description: >-
+        For example a notification. The variable office_day.result is added,
+        proposed or skipped.
+      default: []
+      selector:
+        action:
+
+mode: single
+trigger_variables:
+  person_entity: !input person
+  zone_entity: !input zone
+triggers:
+  - trigger: template
+    value_template: >-
+      {{ person_entity in (state_attr(zone_entity, 'persons') or []) }}
+    for:
+      hours: !input hours
+variables:
+  config_entry: !input config_entry
+  space: !input space
+  way: !input way
+actions:
+  - action: binder.log_office_day
+    data: >-
+      {% set data = {'config_entry_id': config_entry} %}
+      {% if space %}{% set data = dict(data, space=space) %}{% endif %}
+      {% if way %}{% set data = dict(data, way=way) %}{% endif %}
+      {{ data }}
+    response_variable: office_day
+  - sequence: !input then

@@ -1,0 +1,2490 @@
+openapi: 3.0.3
+info:
+  title: Binder API
+  version: 1.6.0
+  description: |
+    The only source for the Binder REST API. Server and client code is generated from this file.
+
+    Additions stay in v1. A breaking change needs a new major version beside this one.
+  license:
+    name: Private
+    url: https://github.com/vanhanit/binder
+servers:
+  - url: /api/v1
+tags:
+  - name: System
+    description: State of the server
+  - name: Spaces
+    description: Places for documents, each with its own members
+  - name: People
+    description: Who may use this server
+  - name: Members
+    description: Who may use a space
+  - name: Connections
+    description: AI clients and apps that act for a person, and what each may do in each space
+  - name: Proposals
+    description: Changes a client suggests and a person decides about
+  - name: Records
+    description: Structured data. A type says which fields its records have
+  - name: Files
+    description: PDFs, pictures and other files. Each has a document of type file that describes it
+  - name: Jobs
+    description: Uploaded files and what an AI or a person should do with them
+  - name: Tax
+    description: What to report to the tax office, from the records
+  - name: Costs
+    description: What things cost, by month and category
+  - name: Calendar
+    description: Everything with a date
+  - name: Reminders
+    description: What needs attention, and how to tell people about it
+  - name: Activity
+    description: What was done, by whom and through which client
+  - name: Documents
+    description: Markdown documents with typed fields and full history
+  - name: Trash
+    description: Deleted documents that can be brought back
+  - name: Search
+    description: Find documents in every space the user can read
+security:
+  - bearer: []
+  - session: []
+paths:
+  /system/status:
+    get:
+      tags: [System]
+      operationId: getSystemStatus
+      summary: Read the server and API version
+      description: Open to everyone, so a client can check that it fits the server before sign-in.
+      security: []
+      responses:
+        '200':
+          description: The server's versions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemStatus'
+        default:
+          $ref: '#/components/responses/Problem'
+  /spaces:
+    get:
+      tags: [Spaces]
+      operationId: listSpaces
+      summary: List the spaces the user can read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpaceList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Spaces]
+      operationId: createSpace
+      summary: Create a space and become its owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSpace' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Space' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Spaces]
+      operationId: getSpace
+      summary: Read one space
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Space' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Spaces]
+      operationId: updateSpace
+      summary: Rename a space. Only owners
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSpace' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Space' }
+        default: { $ref: '#/components/responses/Problem' }
+  /me:
+    get:
+      tags: [People]
+      operationId: getMe
+      summary: Read who is signed in
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        default: { $ref: '#/components/responses/Problem' }
+  /people:
+    get:
+      tags: [People]
+      operationId: listPeople
+      summary: List everyone who has signed in here, to share spaces with
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PersonList' }
+        default: { $ref: '#/components/responses/Problem' }
+  /people/{personId}:
+    parameters:
+      - $ref: '#/components/parameters/PersonId'
+    put:
+      tags: [People]
+      operationId: updatePerson
+      summary: Give or take away access to the server. Only administrators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdatePerson' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Person' }
+        default: { $ref: '#/components/responses/Problem' }
+  /invitations:
+    get:
+      tags: [People]
+      operationId: listInvitations
+      summary: List invitations nobody has used yet. Only administrators
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [People]
+      operationId: createInvitation
+      summary: Let an email address sign in with Google. Only administrators
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateInvitation' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invitation' }
+        default: { $ref: '#/components/responses/Problem' }
+  /invitations/{invitationId}:
+    parameters:
+      - $ref: '#/components/parameters/InvitationId'
+    delete:
+      tags: [People]
+      operationId: deleteInvitation
+      summary: Take back an invitation. Only administrators
+      responses:
+        '204':
+          description: Taken back
+        default: { $ref: '#/components/responses/Problem' }
+  /connections:
+    get:
+      tags: [Connections]
+      operationId: listConnections
+      summary: List the clients that may act for the signed-in user. Only in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnectionList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Connections]
+      operationId: createConnection
+      summary: Make a connection with a token, for programs that can not sign in through the browser. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateConnection' }
+      responses:
+        '201':
+          description: Created. The token is only shown now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewConnection' }
+        default: { $ref: '#/components/responses/Problem' }
+  /connections/{connectionId}:
+    parameters:
+      - $ref: '#/components/parameters/ConnectionId'
+    put:
+      tags: [Connections]
+      operationId: updateConnection
+      summary: Change what a client may do. Works at once. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateConnection' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Connection' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Connections]
+      operationId: deleteConnection
+      summary: End a connection. Its tokens stop working at once. Only in person
+      responses:
+        '204':
+          description: Ended
+        default: { $ref: '#/components/responses/Problem' }
+  /connection-requests/{requestId}:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    get:
+      tags: [Connections]
+      operationId: getConnectionRequest
+      summary: Read which client asks to be connected, for the page where the user decides. Only in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnectionRequest' }
+        default: { $ref: '#/components/responses/Problem' }
+  /connection-requests/{requestId}/answer:
+    parameters:
+      - $ref: '#/components/parameters/RequestId'
+    post:
+      tags: [Connections]
+      operationId: answerConnectionRequest
+      summary: Allow or refuse the client. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnectionAnswer' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConnectionAnswerResult' }
+        default: { $ref: '#/components/responses/Problem' }
+  /proposals:
+    get:
+      tags: [Proposals]
+      operationId: listProposals
+      summary: List proposals in spaces where the user can decide, and those the calling client made, newest first
+      parameters:
+        - $ref: '#/components/parameters/InSpace'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProposalPage' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Proposals]
+      operationId: createProposal
+      summary: Propose a change instead of making it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProposal' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+        default: { $ref: '#/components/responses/Problem' }
+  /proposals/{proposalId}:
+    parameters:
+      - $ref: '#/components/parameters/ProposalId'
+    get:
+      tags: [Proposals]
+      operationId: getProposal
+      summary: Read a proposal with the document as it was and as it would become
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProposalDetail' }
+        default: { $ref: '#/components/responses/Problem' }
+  /proposals/{proposalId}/approve:
+    parameters:
+      - $ref: '#/components/parameters/ProposalId'
+    post:
+      tags: [Proposals]
+      operationId: approveProposal
+      summary: Make the proposed change. Only editors and owners, in person. Fails with 412 when the document changed since
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+        default: { $ref: '#/components/responses/Problem' }
+  /proposals/{proposalId}/reject:
+    parameters:
+      - $ref: '#/components/parameters/ProposalId'
+    post:
+      tags: [Proposals]
+      operationId: rejectProposal
+      summary: Turn down the change. Only editors and owners, in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/types:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Records]
+      operationId: listRecordTypes
+      summary: List the types of a space, the built-in ones included
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordTypeList' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/types/{typeName}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/TypeName'
+    put:
+      tags: [Records]
+      operationId: setRecordType
+      summary: Add a type or change one. Records that exist stay as they are. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetRecordType' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordType' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Records]
+      operationId: deleteRecordType
+      summary: Remove a type of the space, or go back to the built-in one. Only in person
+      responses:
+        '204':
+          description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/entries:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    post:
+      tags: [Records]
+      operationId: addEntries
+      summary: Add entries of a type whose records are entries. All or none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddEntries' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordList' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/entries/{entryId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/EntryId'
+    put:
+      tags: [Records]
+      operationId: updateEntry
+      summary: Change an entry
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateEntry' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Record' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Records]
+      operationId: deleteEntry
+      summary: Remove an entry. It stays in the history
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /records/query:
+    post:
+      tags: [Records]
+      operationId: queryRecords
+      summary: Find, group and sum records in every space the user can read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecordQuery' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecordPage' }
+        default: { $ref: '#/components/responses/Problem' }
+  /records/export:
+    post:
+      tags: [Records]
+      operationId: exportRecords
+      summary: The whole answer to a query as a file
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExportRecords' }
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/lists:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Records]
+      operationId: listSavedLists
+      summary: List the saved lists of a space
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedListList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Records]
+      operationId: createSavedList
+      summary: Save a query as a list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetSavedList' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedList' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/lists/{listId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/ListId'
+    put:
+      tags: [Records]
+      operationId: updateSavedList
+      summary: Change a saved list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetSavedList' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SavedList' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Records]
+      operationId: deleteSavedList
+      summary: Remove a saved list. The records stay
+      responses:
+        '204':
+          description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/files:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    post:
+      tags: [Files]
+      operationId: uploadFile
+      summary: Store a file and make a document of type file for it
+      parameters:
+        - name: File-Name
+          in: header
+          required: true
+          description: Name of the file, percent-encoded UTF-8
+          schema: { type: string, minLength: 1, maxLength: 1000 }
+        - name: folder
+          in: query
+          required: false
+          description: Where the document goes. A folder for the year when missing
+          schema: { type: string, maxLength: 400 }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: Created. The same content again gives a new document but is stored once
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileInfo' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/files/{documentId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [Files]
+      operationId: getFile
+      summary: Read about a file
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileInfo' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/files/{documentId}/content:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [Files]
+      operationId: getFileContent
+      summary: Download the file. Range requests work
+      parameters:
+        - name: inline
+          in: query
+          required: false
+          description: Show it in the browser. Only works for pictures and PDF
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/files/{documentId}/preview:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [Files]
+      operationId: getFilePreview
+      summary: A small picture of a page
+      parameters:
+        - name: page
+          in: query
+          required: false
+          description: Counted from 1
+          schema: { type: integer, format: int32, minimum: 1 }
+        - name: width
+          in: query
+          required: false
+          description: In pixels. The nearest size that exists is given
+          schema: { type: integer, format: int32, minimum: 100, maximum: 2000 }
+      responses:
+        '200':
+          description: OK
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/files/{documentId}/text:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [Files]
+      operationId: getFileText
+      summary: The text that was found in the file, by itself or by text recognition
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FileText' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/jobs:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    post:
+      tags: [Jobs]
+      operationId: createJob
+      summary: Ask for something to be done with files
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateJob' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        default: { $ref: '#/components/responses/Problem' }
+  /jobs:
+    get:
+      tags: [Jobs]
+      operationId: listJobs
+      summary: List jobs in every space the user can read, newest first
+      parameters:
+        - $ref: '#/components/parameters/InSpace'
+        - $ref: '#/components/parameters/JobStatus'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/JobPage' }
+        default: { $ref: '#/components/responses/Problem' }
+  /jobs/{jobId}:
+    parameters:
+      - $ref: '#/components/parameters/JobId'
+    get:
+      tags: [Jobs]
+      operationId: getJob
+      summary: Read a job
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Jobs]
+      operationId: updateJob
+      summary: Change the instructions of a job that is waiting or failed. A failed one waits again
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateJob' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Jobs]
+      operationId: deleteJob
+      summary: Remove a job. The files stay
+      responses:
+        '204':
+          description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /jobs/{jobId}/claim:
+    parameters:
+      - $ref: '#/components/parameters/JobId'
+    post:
+      tags: [Jobs]
+      operationId: claimJob
+      summary: Take a waiting job, so that nobody else does it at the same time. It waits again after 30 minutes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        default: { $ref: '#/components/responses/Problem' }
+  /jobs/{jobId}/finish:
+    parameters:
+      - $ref: '#/components/parameters/JobId'
+    post:
+      tags: [Jobs]
+      operationId: finishJob
+      summary: Tell how it went
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FinishJob' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Job' }
+        default: { $ref: '#/components/responses/Problem' }
+  /tax/{year}:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      tags: [Tax]
+      operationId: getTaxSummary
+      summary: Read what a person can deduct in a year. Only from spaces the user can read
+      parameters:
+        - name: personId
+          in: query
+          required: false
+          description: The signed-in person when missing
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxSummary' }
+        default: { $ref: '#/components/responses/Problem' }
+  /tax/{year}/export:
+    parameters:
+      - $ref: '#/components/parameters/Year'
+    get:
+      tags: [Tax]
+      operationId: exportTaxSummary
+      summary: The summary with the records behind it as a PDF
+      parameters:
+        - name: personId
+          in: query
+          required: false
+          description: The signed-in person when missing
+          schema: { type: string, format: uuid }
+        - name: language
+          in: query
+          required: false
+          description: Language of the file
+          schema: { type: string, enum: [en, sv, fi] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Problem' }
+  /costs:
+    get:
+      tags: [Costs]
+      operationId: getCosts
+      summary: Read the costs of a year beside those of the year before
+      parameters:
+        - $ref: '#/components/parameters/InSpace'
+        - name: year
+          in: query
+          required: true
+          description: The year
+          schema: { type: integer, format: int32, minimum: 1990, maximum: 2200 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CostReport' }
+        default: { $ref: '#/components/responses/Problem' }
+  /calendar:
+    get:
+      tags: [Calendar]
+      operationId: getCalendar
+      summary: Read everything with a date, at most 400 days at a time
+      parameters:
+        - $ref: '#/components/parameters/InSpace'
+        - name: from
+          in: query
+          required: true
+          description: First day
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: Last day
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarItemList' }
+        default: { $ref: '#/components/responses/Problem' }
+  /calendar/feeds:
+    get:
+      tags: [Calendar]
+      operationId: listCalendarFeeds
+      summary: List the addresses where calendar apps can read. Only in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarFeedList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Calendar]
+      operationId: createCalendarFeed
+      summary: Make a secret address for a calendar app. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCalendarFeed' }
+      responses:
+        '201':
+          description: Created. The address is only shown now
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewCalendarFeed' }
+        default: { $ref: '#/components/responses/Problem' }
+  /calendar/feeds/{feedId}:
+    parameters:
+      - $ref: '#/components/parameters/FeedId'
+    delete:
+      tags: [Calendar]
+      operationId: deleteCalendarFeed
+      summary: Close the address. Only in person
+      responses:
+        '204':
+          description: Closed
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/calendars:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Calendar]
+      operationId: listOutsideCalendars
+      summary: List calendars from elsewhere that are shown in the space
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutsideCalendarList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Calendar]
+      operationId: addOutsideCalendar
+      summary: Show a calendar from elsewhere. Only owners, in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddOutsideCalendar' }
+      responses:
+        '201':
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OutsideCalendar' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/calendars/{calendarId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/CalendarId'
+    delete:
+      tags: [Calendar]
+      operationId: removeOutsideCalendar
+      summary: Stop showing it. Only owners, in person
+      responses:
+        '204':
+          description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /reminders:
+    get:
+      tags: [Reminders]
+      operationId: listReminders
+      summary: List what is due for the user, soonest first. What is done or put off is left out
+      parameters:
+        - name: days
+          in: query
+          required: false
+          description: How many days ahead to look. 30 when missing
+          schema: { type: integer, format: int32, minimum: 0, maximum: 400 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReminderList' }
+        default: { $ref: '#/components/responses/Problem' }
+  /reminders/{reminderId}/done:
+    parameters:
+      - $ref: '#/components/parameters/ReminderId'
+    post:
+      tags: [Reminders]
+      operationId: finishReminder
+      summary: It needs no more attention. A repeating one comes back
+      responses:
+        '204':
+          description: Done
+        default: { $ref: '#/components/responses/Problem' }
+  /reminders/{reminderId}/snooze:
+    parameters:
+      - $ref: '#/components/parameters/ReminderId'
+    post:
+      tags: [Reminders]
+      operationId: snoozeReminder
+      summary: Put it off for the user only
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SnoozeReminder' }
+      responses:
+        '204':
+          description: Put off
+        default: { $ref: '#/components/responses/Problem' }
+  /me/notifications:
+    get:
+      tags: [Reminders]
+      operationId: getNotificationSettings
+      summary: Read when and how the user is told. Only in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Reminders]
+      operationId: setNotificationSettings
+      summary: Change when and how the user is told. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationSettings' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationSettings' }
+        default: { $ref: '#/components/responses/Problem' }
+  /me/devices:
+    get:
+      tags: [Reminders]
+      operationId: getPushKey
+      summary: Read the public key that a browser needs to accept messages. Only in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PushKey' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Reminders]
+      operationId: addDevice
+      summary: Send messages to this browser too. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddDevice' }
+      responses:
+        '204':
+          description: Added
+        default: { $ref: '#/components/responses/Problem' }
+  /me/devices/remove:
+    post:
+      tags: [Reminders]
+      operationId: removeDevice
+      summary: Send no more messages to this browser. Only in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RemoveDevice' }
+      responses:
+        '204':
+          description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /activity:
+    get:
+      tags: [Activity]
+      operationId: listActivity
+      summary: List what happened in the signed-in user account and in the spaces they own, newest first
+      parameters:
+        - $ref: '#/components/parameters/InSpace'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActivityPage' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/members:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Members]
+      operationId: listMembers
+      summary: List the members of a space
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MemberList' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/members/{personId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/PersonId'
+    put:
+      tags: [Members]
+      operationId: setMember
+      summary: Add a member or change the role. Only owners. Fails with 409 when no owner would be left
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetMember' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Members]
+      operationId: removeMember
+      summary: Remove a member. Owners can remove anyone, others only themselves
+      responses:
+        '204':
+          description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/overview:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Spaces]
+      operationId: getSpaceOverview
+      summary: Read the folders, types and tags in use, with the number of documents
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpaceOverview' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/documents:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Documents]
+      operationId: listDocuments
+      summary: List documents, ordered by path
+      parameters:
+        - $ref: '#/components/parameters/Folder'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Tag'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentPage' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Documents]
+      operationId: createDocument
+      summary: Create a document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateDocument' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/documents/{documentId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [Documents]
+      operationId: getDocument
+      summary: Read a document
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        default: { $ref: '#/components/responses/Problem' }
+    put:
+      tags: [Documents]
+      operationId: updateDocument
+      summary: Replace a document. Fails with 412 when someone changed it first
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateDocument' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Documents]
+      operationId: deleteDocument
+      summary: Move a document to trash. Fails with 409 when it is protected
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '204':
+          description: Moved to trash
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/documents/{documentId}/history:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    get:
+      tags: [Documents]
+      operationId: getDocumentHistory
+      summary: List the changes of a document, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RevisionPage' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/documents/{documentId}/history/{revisionId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+      - $ref: '#/components/parameters/RevisionId'
+    get:
+      tags: [Documents]
+      operationId: getDocumentRevision
+      summary: Read a document as it was
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/documents/{documentId}/history/{revisionId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+      - $ref: '#/components/parameters/RevisionId'
+    post:
+      tags: [Documents]
+      operationId: restoreDocumentRevision
+      summary: Make an old revision the current one, as a new change
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/trash:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Trash]
+      operationId: listTrash
+      summary: List deleted documents, newest first
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrashPage' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Trash]
+      operationId: emptyTrash
+      summary: Delete everything in trash for good. Only owners, in person, who signed in within the last 5 minutes. Otherwise 403 with code sign_in_again
+      responses:
+        '204':
+          description: Deleted for good
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/trash/{documentId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    delete:
+      tags: [Trash]
+      operationId: deleteForGood
+      summary: Delete one document in trash for good. The same rules as for emptying trash
+      responses:
+        '204':
+          description: Deleted for good
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/trash/{documentId}/restore:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/DocumentId'
+    post:
+      tags: [Trash]
+      operationId: restoreFromTrash
+      summary: Bring a deleted document back. Fails with 409 when its path is taken
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        default: { $ref: '#/components/responses/Problem' }
+  /search:
+    get:
+      tags: [Search]
+      operationId: searchDocuments
+      summary: Search titles, tags, fields and text, best match first
+      parameters:
+        - $ref: '#/components/parameters/Query'
+        - $ref: '#/components/parameters/InSpace'
+        - $ref: '#/components/parameters/Type'
+        - $ref: '#/components/parameters/Tag'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchPage' }
+        default: { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-binder
+      description: For the web app only. A request that changes something must also send the header X-Binder-Csrf with the value 1
+  parameters:
+    SpaceId:
+      name: spaceId
+      in: path
+      required: true
+      description: The space
+      schema: { type: string, format: uuid }
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      description: The document
+      schema: { type: string, format: uuid }
+    PersonId:
+      name: personId
+      in: path
+      required: true
+      description: The person
+      schema: { type: string, format: uuid }
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      description: The invitation
+      schema: { type: string, format: uuid }
+    ConnectionId:
+      name: connectionId
+      in: path
+      required: true
+      description: The connection
+      schema: { type: string, format: uuid }
+    RequestId:
+      name: requestId
+      in: path
+      required: true
+      description: The request, from the address of the page
+      schema: { type: string, format: uuid }
+    ProposalId:
+      name: proposalId
+      in: path
+      required: true
+      description: The proposal
+      schema: { type: string, format: uuid }
+    Status:
+      name: status
+      in: query
+      required: false
+      description: Only proposals with this status
+      schema: { $ref: '#/components/schemas/ProposalStatus' }
+    TypeName:
+      name: typeName
+      in: path
+      required: true
+      description: Name of the type
+      schema: { type: string, pattern: '^[a-z][a-z0-9_]{0,48}$' }
+    EntryId:
+      name: entryId
+      in: path
+      required: true
+      description: The entry
+      schema: { type: string, format: uuid }
+    ListId:
+      name: listId
+      in: path
+      required: true
+      description: The list
+      schema: { type: string, format: uuid }
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      description: The job
+      schema: { type: string, format: uuid }
+    JobStatus:
+      name: status
+      in: query
+      required: false
+      description: Only jobs with this status
+      schema: { $ref: '#/components/schemas/JobStatus' }
+    Year:
+      name: year
+      in: path
+      required: true
+      description: The tax year
+      schema: { type: integer, format: int32, minimum: 1990, maximum: 2200 }
+    FeedId:
+      name: feedId
+      in: path
+      required: true
+      description: The address
+      schema: { type: string, format: uuid }
+    CalendarId:
+      name: calendarId
+      in: path
+      required: true
+      description: The calendar
+      schema: { type: string, format: uuid }
+    ReminderId:
+      name: reminderId
+      in: path
+      required: true
+      description: The reminder
+      schema: { type: string, maxLength: 200 }
+    RevisionId:
+      name: revisionId
+      in: path
+      required: true
+      description: The change, as given in the history
+      schema: { type: string, pattern: '^[0-9a-f]{40}$' }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: The version the change is based on, from the version field
+      schema: { type: string, maxLength: 100 }
+    Folder:
+      name: folder
+      in: query
+      required: false
+      description: Only documents in this folder and below
+      schema: { type: string, maxLength: 400 }
+    Type:
+      name: type
+      in: query
+      required: false
+      description: Only this document type
+      schema: { type: string, maxLength: 50 }
+    Tag:
+      name: tag
+      in: query
+      required: false
+      description: Only documents with this tag
+      schema: { type: string, maxLength: 50 }
+    InSpace:
+      name: spaceId
+      in: query
+      required: false
+      description: Only this space
+      schema: { type: string, format: uuid }
+    Query:
+      name: q
+      in: query
+      required: true
+      description: Words to look for
+      schema: { type: string, minLength: 1, maxLength: 200 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: nextCursor from the page before
+      schema: { type: string, maxLength: 400 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: "Most items to return, 50 when missing"
+      schema: { type: integer, format: int32, minimum: 1, maximum: 100 }
+  responses:
+    Problem:
+      description: The request failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    SystemStatus:
+      type: object
+      additionalProperties: false
+      required: [serverVersion, apiVersion]
+      properties:
+        serverVersion:
+          type: string
+          example: 0.1.0
+        apiVersion:
+          type: string
+          description: Version of this specification
+          example: 1.0.0
+    SpaceRole:
+      type: string
+      description: A reader can read, an editor can also change, an owner can also manage the space
+      enum: [reader, editor, owner]
+    Space:
+      type: object
+      additionalProperties: false
+      required: [id, name, role]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/SpaceRole' }
+    SpaceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Space' }
+    CreateSpace:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+    Me:
+      type: object
+      additionalProperties: false
+      required: [id, name, email, administrator]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        administrator: { type: boolean }
+    Person:
+      type: object
+      additionalProperties: false
+      required: [id, name, active, administrator]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, description: Only shown to administrators }
+        active: { type: boolean, description: 'When false, the person is signed out everywhere and can not sign in' }
+        administrator: { type: boolean }
+    PersonList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Person' }
+    UpdatePerson:
+      type: object
+      additionalProperties: false
+      required: [active, administrator]
+      properties:
+        active: { type: boolean }
+        administrator: { type: boolean }
+    Invitation:
+      type: object
+      additionalProperties: false
+      required: [id, email, createdAt, expiresAt]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    InvitationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Invitation' }
+    CreateInvitation:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, format: email, minLength: 3, maxLength: 254 }
+    Member:
+      type: object
+      additionalProperties: false
+      required: [personId, name, role]
+      properties:
+        personId: { type: string, format: uuid }
+        name: { type: string }
+        role: { $ref: '#/components/schemas/SpaceRole' }
+    MemberList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Member' }
+    SetMember:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/SpaceRole' }
+    Activity:
+      type: object
+      additionalProperties: false
+      required: [id, at, by, kind]
+      properties:
+        id: { type: string, format: uuid }
+        at: { type: string, format: date-time }
+        by: { type: string, description: Name of the person }
+        client: { type: string, description: 'The AI client or app that acted for the person, if any' }
+        kind: { type: string, description: 'What happened, for example member_added. New kinds can appear in any version', example: member_added }
+        spaceId: { type: string, format: uuid }
+        documentId: { type: string, format: uuid }
+        subject: { type: string, description: 'Name of the person, client or document it was done to' }
+    ActivityPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Activity' }
+        nextCursor: { type: string, description: Missing on the last page }
+    GrantAccess:
+      type: string
+      description: Read only, suggest changes that a person decides about, or change directly. Never more than the role of the person
+      enum: [read, propose, write]
+    Grant:
+      type: object
+      additionalProperties: false
+      required: [spaceId, access]
+      properties:
+        spaceId: { type: string, format: uuid }
+        access: { $ref: '#/components/schemas/GrantAccess' }
+    ConnectionKind:
+      type: string
+      description: An app that signed in through the browser, or a token made by hand
+      enum: [app, token]
+    Connection:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind, grants, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { $ref: '#/components/schemas/ConnectionKind' }
+        website: { type: string, description: 'Host name the app says it comes from, if any' }
+        grants: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Grant' }, description: 'Spaces that are not listed can not be reached' }
+        createdAt: { type: string, format: date-time }
+        usedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+    ConnectionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Connection' }
+    CreateConnection:
+      type: object
+      additionalProperties: false
+      required: [name, grants, expiresInDays]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        grants: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Grant' }, description: 'Spaces that are not listed can not be reached' }
+        expiresInDays: { type: integer, format: int32, minimum: 1, maximum: 3650 }
+    NewConnection:
+      type: object
+      additionalProperties: false
+      required: [connection, token]
+      properties:
+        connection: { $ref: '#/components/schemas/Connection' }
+        token: { type: string }
+    UpdateConnection:
+      type: object
+      additionalProperties: false
+      required: [grants]
+      properties:
+        grants: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Grant' }, description: 'Spaces that are not listed can not be reached' }
+    ConnectionRequest:
+      type: object
+      description: connectionId and grants are present when this client is connected already
+      additionalProperties: false
+      required: [id, name, redirectHost, verified]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: What the client calls itself. Anyone can choose any name }
+        redirectHost: { type: string, description: Where the answer is sent }
+        verified: { type: boolean, description: 'Whether the name comes from an address the client controls, shown in website' }
+        website: { type: string }
+        connectionId: { type: string, format: uuid }
+        grants: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Grant' }, description: 'Spaces that are not listed can not be reached' }
+    ConnectionAnswer:
+      type: object
+      additionalProperties: false
+      required: [allow, grants]
+      properties:
+        allow: { type: boolean }
+        grants: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/Grant' }, description: 'Spaces that are not listed can not be reached' }
+    ConnectionAnswerResult:
+      type: object
+      additionalProperties: false
+      required: [redirectUrl]
+      properties:
+        redirectUrl: { type: string, description: Where the browser must go next }
+    ProposalStatus:
+      type: string
+      description: What became of the proposal
+      enum: [open, approved, rejected]
+    ProposalAction:
+      type: string
+      description: What it would do
+      enum: [create, update, delete, restore]
+    Proposal:
+      type: object
+      additionalProperties: false
+      required: [id, spaceId, action, status, title, by, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        action: { $ref: '#/components/schemas/ProposalAction' }
+        status: { $ref: '#/components/schemas/ProposalStatus' }
+        title: { type: string, description: Title of the document }
+        documentId: { type: string, format: uuid }
+        by: { type: string, description: Name of the person the client acts for }
+        client: { type: string }
+        reason: { type: string, description: Why the client suggests it }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: string, format: date-time }
+        decidedBy: { type: string }
+    ProposalPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Proposal' }
+        nextCursor: { type: string, description: Missing on the last page }
+    ProposalDetail:
+      type: object
+      additionalProperties: false
+      required: [proposal, outdated]
+      properties:
+        proposal: { $ref: '#/components/schemas/Proposal' }
+        before: { $ref: '#/components/schemas/UpdateDocument' }
+        after: { $ref: '#/components/schemas/UpdateDocument' }
+        outdated: { type: boolean, description: Whether the document changed after the proposal was made }
+    CreateProposal:
+      type: object
+      additionalProperties: false
+      required: [spaceId, action]
+      properties:
+        spaceId: { type: string, format: uuid }
+        action: { $ref: '#/components/schemas/ProposalAction' }
+        documentId: { type: string, format: uuid }
+        version: { type: string, maxLength: 100, description: 'The version it is based on, for update and delete' }
+        document: { $ref: '#/components/schemas/UpdateDocument' }
+        reason: { type: string, maxLength: 1000 }
+    NamedCount:
+      type: object
+      additionalProperties: false
+      required: [name, count]
+      properties:
+        name: { type: string }
+        count: { type: integer, format: int32 }
+    SpaceOverview:
+      type: object
+      additionalProperties: false
+      required: [folders, types, tags]
+      properties:
+        folders: { type: array, items: { $ref: '#/components/schemas/NamedCount' }, description: Every folder with documents directly in it. The top has an empty name }
+        types: { type: array, items: { $ref: '#/components/schemas/NamedCount' }, description: In use }
+        tags: { type: array, items: { $ref: '#/components/schemas/NamedCount' }, description: In use }
+    LocalText:
+      type: object
+      description: Text in the languages of the app. English is used where one is missing
+      additionalProperties: false
+      required: [en]
+      properties:
+        en: { type: string, minLength: 1, maxLength: 100 }
+        sv: { type: string, maxLength: 100 }
+        fi: { type: string, maxLength: 100 }
+    FieldKind:
+      type: string
+      description: Money is an amount in the currency of the space. A document is a link to another document
+      enum: [text, long_text, number, money, date, time, boolean, choice, person, document]
+    FieldChoice:
+      type: object
+      additionalProperties: false
+      required: [value, title]
+      properties:
+        value: { type: string, pattern: '^[a-z][a-z0-9_]{0,48}$' }
+        title: { $ref: '#/components/schemas/LocalText' }
+    FieldType:
+      type: object
+      additionalProperties: false
+      required: [name, title, kind, required]
+      properties:
+        name: { type: string, pattern: '^[a-z][a-z0-9_]{0,48}$' }
+        title: { $ref: '#/components/schemas/LocalText' }
+        kind: { $ref: '#/components/schemas/FieldKind' }
+        required: { type: boolean }
+        unit: { type: string, maxLength: 20, example: km }
+        choices: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/FieldChoice' }, description: 'For the kind choice' }
+        documentType: { type: string, maxLength: 50, description: 'For the kind document, only this type' }
+    RecordShape:
+      type: string
+      description: Document is a page of its own. Entry is a line in a file for the person and month, for things that happen often
+      enum: [document, entry]
+    RecordType:
+      type: object
+      additionalProperties: false
+      required: [name, title, shape, fields, builtIn, protected]
+      properties:
+        name: { type: string, pattern: '^[a-z][a-z0-9_]{0,48}$' }
+        title: { $ref: '#/components/schemas/LocalText' }
+        shape: { $ref: '#/components/schemas/RecordShape' }
+        fields: { type: array, items: { $ref: '#/components/schemas/FieldType' } }
+        builtIn: { type: boolean, description: Whether it comes with Binder and is not changed in this space }
+        dateField: { type: string, description: The field that says when it happened }
+        folder: { type: string, description: Where new ones go }
+        protected: { type: boolean, description: Whether new ones are protected }
+    RecordTypeList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RecordType' }
+    SetRecordType:
+      type: object
+      additionalProperties: false
+      required: [title, shape, fields, protected]
+      properties:
+        title: { $ref: '#/components/schemas/LocalText' }
+        shape: { $ref: '#/components/schemas/RecordShape' }
+        fields: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/FieldType' } }
+        dateField: { type: string, maxLength: 50 }
+        folder: { type: string, maxLength: 200 }
+        protected: { type: boolean }
+    NewEntry:
+      type: object
+      description: The person is the signed-in one when it is missing
+      additionalProperties: false
+      required: [date, fields]
+      properties:
+        date: { type: string, format: date }
+        personId: { type: string, format: uuid }
+        fields: { $ref: '#/components/schemas/Fields' }
+    AddEntries:
+      type: object
+      additionalProperties: false
+      required: [type, entries]
+      properties:
+        type: { type: string, pattern: '^[a-z][a-z0-9_]{0,48}$' }
+        entries: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/NewEntry' } }
+    UpdateEntry:
+      type: object
+      additionalProperties: false
+      required: [date, fields]
+      properties:
+        date: { type: string, format: date }
+        fields: { $ref: '#/components/schemas/Fields' }
+    Record:
+      type: object
+      additionalProperties: false
+      required: [id, documentId, spaceId, type, title, fields, version]
+      properties:
+        id: { type: string, format: uuid, description: The entry or else the document }
+        documentId: { type: string, format: uuid, description: The document it is in }
+        spaceId: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        date: { type: string, format: date }
+        person: { type: string, description: Name of the person it is about }
+        personId: { type: string, format: uuid }
+        fields: { $ref: '#/components/schemas/Fields' }
+        version: { type: string, description: Send it as If-Match when changing it }
+        problems: { type: array, items: { type: string }, description: 'Names of fields that do not fit the type. Such a record is shown but not summed' }
+    RecordList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Record' }
+    FilterOperator:
+      type: string
+      description: Is and contains ignore case. Empty needs no value
+      enum: [is, is_not, contains, at_least, at_most, one_of, empty, not_empty]
+    RecordFilter:
+      type: object
+      additionalProperties: false
+      required: [field, operator]
+      properties:
+        field: { type: string, maxLength: 50, description: 'Name of a field, or title, tag or person' }
+        operator: { $ref: '#/components/schemas/FilterOperator' }
+        values: { type: array, maxItems: 100, items: { type: string, maxLength: 200 } }
+    RecordSort:
+      type: object
+      additionalProperties: false
+      required: [field, descending]
+      properties:
+        field: { type: string, maxLength: 50 }
+        descending: { type: boolean }
+    RecordQuery:
+      type: object
+      additionalProperties: false
+      required: [types]
+      properties:
+        types: { type: array, minItems: 1, maxItems: 20, items: { type: string, pattern: '^[a-z][a-z0-9_]{0,48}$' } }
+        spaceIds: { type: array, maxItems: 100, items: { type: string, format: uuid }, description: 'Every space the user can read when missing' }
+        from: { type: string, format: date }
+        to: { type: string, format: date, description: The last day that counts }
+        filters: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/RecordFilter' } }
+        groupBy: { type: array, maxItems: 2, items: { type: string, maxLength: 50 }, description: 'Fields, or year, month, person, space or type' }
+        sum: { type: array, maxItems: 10, items: { type: string, maxLength: 50 }, description: Fields of the kinds number and money }
+        sort: { $ref: '#/components/schemas/RecordSort' }
+        cursor: { type: string, maxLength: 500 }
+        limit: { type: integer, format: int32, minimum: 0, maximum: 200, description: 0 gives only the sums }
+    RecordSum:
+      type: object
+      additionalProperties: false
+      required: [field, value]
+      properties:
+        field: { type: string }
+        value: { type: number, format: decimal }
+    RecordGroup:
+      type: object
+      additionalProperties: false
+      required: [keys, count, sums]
+      properties:
+        keys: { type: array, items: { type: string }, description: 'One for each of groupBy. Empty when the record has none' }
+        count: { type: integer, format: int32 }
+        sums: { type: array, items: { $ref: '#/components/schemas/RecordSum' } }
+    RecordPage:
+      type: object
+      additionalProperties: false
+      required: [items, count, sums, groups]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Record' } }
+        count: { type: integer, format: int32, description: Of all that match }
+        sums: { type: array, items: { $ref: '#/components/schemas/RecordSum' }, description: 'Of all that match' }
+        groups: { type: array, items: { $ref: '#/components/schemas/RecordGroup' } }
+        nextCursor: { type: string, description: Missing on the last page }
+    ExportFormat:
+      type: string
+      description: CSV opens in Excel. PDF is for printing and sending
+      enum: [csv, pdf]
+    ExportRecords:
+      type: object
+      additionalProperties: false
+      required: [query, format, language]
+      properties:
+        query: { $ref: '#/components/schemas/RecordQuery' }
+        format: { $ref: '#/components/schemas/ExportFormat' }
+        title: { type: string, maxLength: 200 }
+        columns: { type: array, maxItems: 30, items: { type: string, maxLength: 50 } }
+        language: { type: string, enum: [en, sv, fi] }
+    SavedList:
+      type: object
+      additionalProperties: false
+      required: [id, spaceId, title, query, columns]
+      properties:
+        id: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        title: { type: string }
+        query: { $ref: '#/components/schemas/RecordQuery' }
+        columns: { type: array, items: { type: string } }
+    SavedListList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SavedList' }
+    SetSavedList:
+      type: object
+      additionalProperties: false
+      required: [title, query, columns]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        query: { $ref: '#/components/schemas/RecordQuery' }
+        columns: { type: array, maxItems: 30, items: { type: string, maxLength: 50 } }
+    FileTextStatus:
+      type: string
+      description: Whether the text of a file has been read. None means that this kind of file has no text
+      enum: [waiting, ready, none, failed]
+    FileInfo:
+      type: object
+      additionalProperties: false
+      required: [documentId, spaceId, name, mediaType, size, sha256, textStatus]
+      properties:
+        documentId: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        name: { type: string }
+        mediaType: { type: string, example: application/pdf }
+        size: { type: integer, format: int64, description: Bytes }
+        sha256: { type: string }
+        textStatus: { $ref: '#/components/schemas/FileTextStatus' }
+        pages: { type: integer, format: int32, description: Missing until it is known }
+        hasPreview: { type: boolean }
+    FileText:
+      type: object
+      additionalProperties: false
+      required: [status, recognised, pages]
+      properties:
+        status: { $ref: '#/components/schemas/FileTextStatus' }
+        recognised: { type: boolean, description: 'Whether it was read from a picture, so it can have mistakes' }
+        pages: { type: array, items: { type: string }, description: 'Text of each page' }
+    JobStatus:
+      type: string
+      description: Failed means that it needs help from a person
+      enum: [waiting, working, done, failed]
+    JobDocument:
+      type: object
+      additionalProperties: false
+      required: [id, title]
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+    Job:
+      type: object
+      additionalProperties: false
+      required: [id, spaceId, status, instructions, files, results, createdBy, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/JobStatus' }
+        instructions: { type: string }
+        files: { type: array, items: { $ref: '#/components/schemas/JobDocument' } }
+        results: { type: array, items: { $ref: '#/components/schemas/JobDocument' }, description: 'Documents made or changed' }
+        createdBy: { type: string, description: Name of the person }
+        createdAt: { type: string, format: date-time }
+        takenBy: { type: string, description: The person or client that works on it or did it }
+        note: { type: string, description: 'What was done, or why it failed' }
+        changedAt: { type: string, format: date-time }
+    JobPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Job' }
+        nextCursor: { type: string, description: Missing on the last page }
+    CreateJob:
+      type: object
+      additionalProperties: false
+      required: [documentIds, instructions]
+      properties:
+        documentIds: { type: array, minItems: 1, maxItems: 20, items: { type: string, format: uuid }, description: Documents of type file }
+        instructions: { type: string, maxLength: 4000, description: May be empty }
+    UpdateJob:
+      type: object
+      additionalProperties: false
+      required: [instructions]
+      properties:
+        instructions: { type: string, maxLength: 4000 }
+    FinishJob:
+      type: object
+      additionalProperties: false
+      required: [succeeded, documentIds]
+      properties:
+        succeeded: { type: boolean }
+        note: { type: string, maxLength: 2000 }
+        documentIds: { type: array, maxItems: 50, items: { type: string, format: uuid }, description: 'Documents made or changed' }
+    TaxNotice:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code: { type: string, description: 'What to look at, for example car_without_reason or missing_distance' }
+        count: { type: integer, format: int32 }
+        records: { type: array, items: { $ref: '#/components/schemas/TaxRecord' } }
+    TaxRecord:
+      type: object
+      additionalProperties: false
+      required: [id, spaceId, documentId, title]
+      properties:
+        id: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        documentId: { type: string, format: uuid }
+        title: { type: string }
+        date: { type: string, format: date }
+    CommutingWay:
+      type: object
+      additionalProperties: false
+      required: [way, days, kilometres, cost, accepted]
+      properties:
+        way: { type: string }
+        days: { type: integer, format: int32 }
+        kilometres: { type: number, format: decimal }
+        rate: { type: number, format: decimal }
+        cost: { type: number, format: decimal }
+        accepted: { type: boolean, description: Whether the records say why this way may be deducted }
+    CommutingSummary:
+      type: object
+      additionalProperties: false
+      required: [days, ways, report, threshold, maximum, deduction, notices]
+      properties:
+        days: { type: integer, format: int32 }
+        ways: { type: array, items: { $ref: '#/components/schemas/CommutingWay' } }
+        report: { type: number, format: decimal, description: What to report. The tax office takes off the threshold itself }
+        threshold: { type: number, format: decimal }
+        maximum: { type: number, format: decimal }
+        deduction: { type: number, format: decimal, description: 'An estimate of what is taken off the income, not off the tax' }
+        notices: { type: array, items: { $ref: '#/components/schemas/TaxNotice' } }
+    HouseholdGroup:
+      type: object
+      additionalProperties: false
+      required: [kind, boughtFrom, count, work, percent, credit]
+      properties:
+        kind: { type: string }
+        boughtFrom: { type: string }
+        count: { type: integer, format: int32 }
+        work: { type: number, format: decimal, description: The part of the bills that is work }
+        percent: { type: number, format: decimal }
+        credit: { type: number, format: decimal }
+    HouseholdSummary:
+      type: object
+      additionalProperties: false
+      required: [groups, work, threshold, maximum, credit, unused, notices]
+      properties:
+        groups: { type: array, items: { $ref: '#/components/schemas/HouseholdGroup' } }
+        work: { type: number, format: decimal, description: What to report }
+        threshold: { type: number, format: decimal }
+        maximum: { type: number, format: decimal }
+        credit: { type: number, format: decimal, description: An estimate of what is taken off the tax }
+        unused: { type: number, format: decimal, description: What goes over the maximum. A spouse may be able to use it }
+        notices: { type: array, items: { $ref: '#/components/schemas/TaxNotice' } }
+    TaxSource:
+      type: object
+      additionalProperties: false
+      required: [title, url, readOn]
+      properties:
+        title: { type: string }
+        url: { type: string }
+        readOn: { type: string, format: date }
+    TaxSummary:
+      type: object
+      additionalProperties: false
+      required: [year, personId, person, hasRules, sources]
+      properties:
+        year: { type: integer, format: int32 }
+        personId: { type: string, format: uuid }
+        person: { type: string }
+        hasRules: { type: boolean, description: Whether Binder knows the rules of the year. Without them there are no sums }
+        commuting: { $ref: '#/components/schemas/CommutingSummary' }
+        household: { $ref: '#/components/schemas/HouseholdSummary' }
+        sources: { type: array, items: { $ref: '#/components/schemas/TaxSource' } }
+    CostMonth:
+      type: object
+      additionalProperties: false
+      required: [month, amount, before]
+      properties:
+        month: { type: integer, format: int32 }
+        amount: { type: number, format: decimal }
+        before: { type: number, format: decimal, description: The same month of the year before }
+    CostCategory:
+      type: object
+      additionalProperties: false
+      required: [category, amount, before]
+      properties:
+        category: { type: string, description: Empty when there is none }
+        title: { $ref: '#/components/schemas/LocalText' }
+        amount: { type: number, format: decimal }
+        before: { type: number, format: decimal }
+    RunningCost:
+      type: object
+      additionalProperties: false
+      required: [documentId, spaceId, title, monthly]
+      properties:
+        documentId: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        title: { type: string }
+        monthly: { type: number, format: decimal }
+        ends: { type: string, format: date }
+    CostReport:
+      type: object
+      additionalProperties: false
+      required: [year, amount, before, months, categories, running]
+      properties:
+        year: { type: integer, format: int32 }
+        amount: { type: number, format: decimal }
+        before: { type: number, format: decimal }
+        months: { type: array, items: { $ref: '#/components/schemas/CostMonth' } }
+        categories: { type: array, items: { $ref: '#/components/schemas/CostCategory' } }
+        running: { type: array, items: { $ref: '#/components/schemas/RunningCost' }, description: 'Contracts that are valid now, as a cost for each month' }
+        skipped: { type: integer, format: int32, description: Records left out because something in them does not fit }
+    CalendarItem:
+      type: object
+      additionalProperties: false
+      required: [title, kind, start, allDay]
+      properties:
+        spaceId: { type: string, format: uuid }
+        documentId: { type: string, format: uuid }
+        recordId: { type: string, format: uuid }
+        title: { type: string }
+        kind: { type: string, description: 'The type of the record, or outside' }
+        field: { type: string, description: 'The field the date is from, for example expires' }
+        start: { type: string, description: A date or else a time with an offset }
+        end: { type: string, description: The last day or else the time it ends }
+        allDay: { type: boolean }
+        person: { type: string }
+        calendar: { type: string, description: Name of the calendar from elsewhere }
+    CalendarItemList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CalendarItem' }
+    CalendarFeed:
+      type: object
+      additionalProperties: false
+      required: [id, name, spaceIds, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        spaceIds: { type: array, items: { type: string, format: uuid } }
+        createdAt: { type: string, format: date-time }
+        usedAt: { type: string, format: date-time }
+    CalendarFeedList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CalendarFeed' }
+    CreateCalendarFeed:
+      type: object
+      additionalProperties: false
+      required: [name, spaceIds]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        spaceIds: { type: array, minItems: 1, maxItems: 100, items: { type: string, format: uuid } }
+    NewCalendarFeed:
+      type: object
+      additionalProperties: false
+      required: [feed, url]
+      properties:
+        feed: { $ref: '#/components/schemas/CalendarFeed' }
+        url: { type: string }
+    OutsideCalendar:
+      type: object
+      additionalProperties: false
+      required: [id, name, host]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        host: { type: string, description: Only the host is shown. The rest of the address can be a secret }
+        readAt: { type: string, format: date-time }
+        failing: { type: boolean }
+    OutsideCalendarList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/OutsideCalendar' }
+    AddOutsideCalendar:
+      type: object
+      additionalProperties: false
+      required: [name, url]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        url: { type: string, minLength: 1, maxLength: 2000 }
+    Reminder:
+      type: object
+      additionalProperties: false
+      required: [id, spaceId, documentId, title, kind, date, days]
+      properties:
+        id: { type: string }
+        spaceId: { type: string, format: uuid }
+        documentId: { type: string, format: uuid }
+        title: { type: string }
+        kind: { type: string, description: 'For example warranty_until, expires, notice or reminder' }
+        date: { type: string, format: date }
+        days: { type: integer, format: int32, description: Days left. Negative when it is late }
+        person: { type: string, description: Missing when it is for everyone in the space }
+    ReminderList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Reminder' }
+    SnoozeReminder:
+      type: object
+      additionalProperties: false
+      required: [until]
+      properties:
+        until: { type: string, format: date }
+    NotificationSettings:
+      type: object
+      additionalProperties: false
+      required: [language, timeZone, time, daysBefore, push]
+      properties:
+        language: { type: string, enum: [en, sv, fi] }
+        timeZone: { type: string, maxLength: 60, example: Europe/Helsinki }
+        time: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', example: '08:00' }
+        daysBefore: { type: array, maxItems: 10, items: { type: integer, format: int32, minimum: 0, maximum: 400 } }
+        push: { type: boolean }
+    PushKey:
+      type: object
+      additionalProperties: false
+      required: [key]
+      properties:
+        key: { type: string }
+    AddDevice:
+      type: object
+      additionalProperties: false
+      required: [endpoint, p256dh, auth]
+      properties:
+        endpoint: { type: string, minLength: 1, maxLength: 1000 }
+        p256dh: { type: string, minLength: 1, maxLength: 200 }
+        auth: { type: string, minLength: 1, maxLength: 100 }
+    RemoveDevice:
+      type: object
+      additionalProperties: false
+      required: [endpoint]
+      properties:
+        endpoint: { type: string, minLength: 1, maxLength: 1000 }
+    DocumentSummary:
+      type: object
+      additionalProperties: false
+      required: [id, spaceId, path, type, title, tags, protected, version, changedAt, changedBy]
+      properties:
+        id: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        path: { type: string, description: 'Folder and file name', example: house/heating.md }
+        type: { type: string, example: page }
+        title: { type: string }
+        tags: { type: array, items: { type: string } }
+        protected: { type: boolean, description: "A protected document can't be deleted" }
+        version: { type: string, description: Send it as If-Match when changing the document }
+        changedAt: { type: string, format: date-time }
+        changedBy: { type: string, description: Name of the person }
+    Fields:
+      type: object
+      description: The type's own fields. Values are text, numbers, true or false, lists and objects
+      additionalProperties: true
+    Document:
+      type: object
+      additionalProperties: false
+      required: [id, spaceId, path, type, title, tags, protected, version, changedAt, changedBy, fields, body]
+      properties:
+        id: { type: string, format: uuid }
+        spaceId: { type: string, format: uuid }
+        path: { type: string, description: 'Folder and file name', example: house/heating.md }
+        type: { type: string, example: page }
+        title: { type: string }
+        tags: { type: array, items: { type: string } }
+        protected: { type: boolean, description: "A protected document can't be deleted" }
+        version: { type: string, description: Send it as If-Match when changing the document }
+        changedAt: { type: string, format: date-time }
+        changedBy: { type: string, description: Name of the person }
+        fields: { $ref: '#/components/schemas/Fields' }
+        body: { type: string, description: Markdown }
+    CreateDocument:
+      type: object
+      additionalProperties: false
+      required: [path, title, body]
+      properties:
+        path: { type: string, minLength: 4, maxLength: 400, example: house/heating.md }
+        type: { type: string, minLength: 1, maxLength: 50, default: page }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        tags: { type: array, maxItems: 50, items: { type: string, minLength: 1, maxLength: 50 } }
+        protected: { type: boolean, default: false }
+        fields: { $ref: '#/components/schemas/Fields' }
+        body: { type: string, maxLength: 1000000, description: Markdown }
+    UpdateDocument:
+      type: object
+      additionalProperties: false
+      required: [path, type, title, tags, protected, fields, body]
+      properties:
+        path: { type: string, minLength: 4, maxLength: 400, example: house/heating.md }
+        type: { type: string, minLength: 1, maxLength: 50 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        tags: { type: array, maxItems: 50, items: { type: string, minLength: 1, maxLength: 50 } }
+        protected: { type: boolean }
+        fields: { $ref: '#/components/schemas/Fields' }
+        body: { type: string, maxLength: 1000000, description: Markdown }
+    DocumentPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/DocumentSummary' }
+        nextCursor: { type: string, description: Missing on the last page }
+    Revision:
+      type: object
+      additionalProperties: false
+      required: [id, at, by, action]
+      properties:
+        id: { type: string }
+        at: { type: string, format: date-time }
+        by: { type: string, description: Name of the person }
+        client: { type: string, description: 'The AI client or app that made the change for the person, if any' }
+        action: { $ref: '#/components/schemas/RevisionAction' }
+    RevisionAction:
+      type: string
+      enum: [created, updated, deleted, restored]
+    RevisionPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Revision' }
+        nextCursor: { type: string, description: Missing on the last page }
+    TrashItem:
+      type: object
+      additionalProperties: false
+      required: [document, deletedAt, deletedBy]
+      properties:
+        document: { $ref: '#/components/schemas/DocumentSummary' }
+        deletedAt: { type: string, format: date-time }
+        deletedBy: { type: string }
+    TrashPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/TrashItem' }
+        nextCursor: { type: string, description: Missing on the last page }
+    SearchHit:
+      type: object
+      additionalProperties: false
+      required: [document, snippet]
+      properties:
+        document: { $ref: '#/components/schemas/DocumentSummary' }
+        snippet: { type: string, description: 'Plain text around the match, with matches between U+E000 and U+E001' }
+    SearchPage:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SearchHit' }
+        nextCursor: { type: string, description: Missing on the last page }
+    Problem:
+      type: object
+      description: Problem details as in RFC 9457
+      required: [title, status]
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
+          type: string
+          description: Stable code that clients can translate

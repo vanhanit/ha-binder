@@ -1,0 +1,351 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Binder",
+        "data": {
+          "url": "Address",
+          "token": "Token"
+        },
+        "data_description": {
+          "url": "Where you open Binder, for example {example}.",
+          "token": "Made in Binder under Settings, Connections. Give it only the spaces and access that are needed."
+        }
+      },
+      "insecure": {
+        "title": "The connection is not encrypted",
+        "description": "The address uses http, so the token and your records cross the home network readable by others on it. Use https if you can. Submit to go on anyway."
+      },
+      "spaces": {
+        "title": "Choose spaces",
+        "data": {
+          "spaces": "Spaces"
+        },
+        "data_description": {
+          "spaces": "Each gets a calendar and a to-do list, and they are counted in the sensors."
+        }
+      },
+      "reauth_confirm": {
+        "title": "A new token is needed",
+        "description": "The token has ended or was revoked. Make a new one in Binder under Settings, Connections.",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "Made in Binder under Settings, Connections. Give it only the spaces and access that are needed."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "Leave the token empty to keep the one in use.",
+        "data": {
+          "url": "Address",
+          "token": "Token"
+        },
+        "data_description": {
+          "url": "Where you open Binder, for example {example}.",
+          "token": "Made in Binder under Settings, Connections. Give it only the spaces and access that are needed."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach Binder at this address.",
+      "invalid_auth": "The token is not valid.",
+      "api_too_old": "This Binder is too old: its API is {found}, and {required} or newer is needed. Update Binder.",
+      "no_spaces": "The token gives access to no spaces.",
+      "invalid_url": "This is not an address.",
+      "https_required": "Use https. Plain http is only allowed for addresses inside the home network.",
+      "token_required": "Give a token for the new address.",
+      "choose_space": "Choose at least one space.",
+      "unknown": "Unexpected error. See the log."
+    },
+    "abort": {
+      "already_configured": "This person is already set up.",
+      "reauth_successful": "The new token is in use.",
+      "reconfigure_successful": "The connection was changed.",
+      "wrong_account": "The token belongs to another person than before."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "Connected"
+      }
+    },
+    "sensor": {
+      "cost_month": {
+        "name": "Cost this month"
+      },
+      "cost_year": {
+        "name": "Cost this year"
+      },
+      "running_contracts": {
+        "name": "Running contracts per month"
+      },
+      "office_days": {
+        "name": "Office days this year",
+        "unit_of_measurement": "days"
+      },
+      "household_credit": {
+        "name": "Estimated household credit"
+      },
+      "commuting_deduction": {
+        "name": "Estimated commuting deduction"
+      },
+      "next_due": {
+        "name": "Next due"
+      },
+      "overdue": {
+        "name": "Overdue"
+      },
+      "waiting_jobs": {
+        "name": "Waiting jobs"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Could not reach Binder."
+    },
+    "invalid_auth": {
+      "message": "The token is not valid any more."
+    },
+    "api_too_old": {
+      "message": "This Binder is too old: its API is {found}, and {required} or newer is needed. Update Binder."
+    },
+    "no_spaces": {
+      "message": "The token no longer reaches the chosen spaces."
+    },
+    "propose_only": {
+      "message": "The token may only propose changes in this space, and this cannot be proposed. It needs write access."
+    },
+    "forbidden": {
+      "message": "The token is not allowed to do this. It may only read the space, or the role of its person does not allow it."
+    },
+    "refused": {
+      "message": "Binder refused: {detail}"
+    },
+    "title_needed": {
+      "message": "A reminder needs a title."
+    },
+    "not_found": {
+      "message": "The reminder is not in the list any more."
+    },
+    "only_done": {
+      "message": "A reminder can only be marked done from Home Assistant. Change it in Binder."
+    },
+    "not_loaded": {
+      "message": "No Binder is set up and loaded."
+    },
+    "choose_entry": {
+      "message": "There is more than one Binder. Say which with config_entry_id."
+    },
+    "choose_space": {
+      "message": "More than one space is chosen. Say which with space."
+    },
+    "unknown_space": {
+      "message": "There is no chosen space {space}."
+    },
+    "unknown_type": {
+      "message": "The space has no type {type}."
+    },
+    "not_an_entry": {
+      "message": "Records of the type {type} are documents, not entries."
+    },
+    "unknown_field": {
+      "message": "The type has no field {field}."
+    },
+    "bad_choice": {
+      "message": "The field {field} has no such choice."
+    },
+    "missing_field": {
+      "message": "The field {field} is needed."
+    },
+    "path_not_allowed": {
+      "message": "Home Assistant does not allow reading this path. Add its folder to allowlist_external_dirs."
+    },
+    "no_such_file": {
+      "message": "There is no file to read at this path."
+    }
+  },
+  "services": {
+    "add_entry": {
+      "name": "Add entry",
+      "description": "Adds an entry of any type that has entries. A token that may only propose makes a proposal.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Which Binder, when there is more than one."
+        },
+        "space": {
+          "name": "Space",
+          "description": "Name or id. Not needed when only one space is chosen."
+        },
+        "type": {
+          "name": "Type",
+          "description": "For example work_hours."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Today when left out."
+        },
+        "fields": {
+          "name": "Fields",
+          "description": "The fields of the type."
+        }
+      }
+    },
+    "log_office_day": {
+      "name": "Log office day",
+      "description": "Records an office day for the token's person.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Which Binder, when there is more than one."
+        },
+        "space": {
+          "name": "Space",
+          "description": "Name or id. Not needed when only one space is chosen."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Today when left out."
+        },
+        "workplace": {
+          "name": "Workplace",
+          "description": "Id of the workplace document."
+        },
+        "way": {
+          "name": "Way of travel",
+          "description": "How you got there."
+        },
+        "cost": {
+          "name": "Cost of tickets",
+          "description": "In euro."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text."
+        },
+        "skip_existing": {
+          "name": "Skip if it exists",
+          "description": "Do nothing when the day is already recorded or proposed."
+        }
+      }
+    },
+    "add_expense": {
+      "name": "Add expense",
+      "description": "Records an expense for the token's person.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Which Binder, when there is more than one."
+        },
+        "space": {
+          "name": "Space",
+          "description": "Name or id. Not needed when only one space is chosen."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "In euro."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Today when left out."
+        },
+        "category": {
+          "name": "Category",
+          "description": "One of the categories of the expense type."
+        },
+        "shop": {
+          "name": "Shop",
+          "description": "Where it was paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text."
+        },
+        "skip_existing": {
+          "name": "Skip if it exists",
+          "description": "Do nothing when there is an expense that day with the same category, shop and note."
+        }
+      }
+    },
+    "upload_file": {
+      "name": "Upload file",
+      "description": "Sends a file from Home Assistant to Binder. Needs write access.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Which Binder, when there is more than one."
+        },
+        "space": {
+          "name": "Space",
+          "description": "Name or id. Not needed when only one space is chosen."
+        },
+        "path": {
+          "name": "Path",
+          "description": "A path that Home Assistant may read."
+        },
+        "folder": {
+          "name": "Folder",
+          "description": "Where the document goes in the space."
+        }
+      }
+    },
+    "query_records": {
+      "name": "Query records",
+      "description": "Finds, groups and sums records in the chosen spaces.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Which Binder, when there is more than one."
+        },
+        "spaces": {
+          "name": "Spaces",
+          "description": "All chosen spaces when left out."
+        },
+        "types": {
+          "name": "Types",
+          "description": "Record types, for example expense."
+        },
+        "from": {
+          "name": "From",
+          "description": "First day."
+        },
+        "to": {
+          "name": "To",
+          "description": "Last day."
+        },
+        "filters": {
+          "name": "Filters",
+          "description": "List of field, operator and values."
+        },
+        "group_by": {
+          "name": "Group by",
+          "description": "Up to two: fields, year, month, person, space or type."
+        },
+        "sum": {
+          "name": "Sum",
+          "description": "Number and money fields to sum."
+        },
+        "sort_by": {
+          "name": "Sort by",
+          "description": "A field."
+        },
+        "descending": {
+          "name": "Descending",
+          "description": "Largest or newest first."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "Most records, 0 gives only sums."
+        },
+        "cursor": {
+          "name": "Cursor",
+          "description": "nextCursor of the page before."
+        }
+      }
+    }
+  }
+}

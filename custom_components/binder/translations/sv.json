@@ -1,0 +1,351 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Anslut till Binder",
+        "data": {
+          "url": "Adress",
+          "token": "Token"
+        },
+        "data_description": {
+          "url": "Där du öppnar Binder, till exempel {example}.",
+          "token": "Skapas i Binder under Inställningar, Anslutningar. Ge den bara de utrymmen och den åtkomst som behövs."
+        }
+      },
+      "insecure": {
+        "title": "Anslutningen är inte krypterad",
+        "description": "Adressen använder http, så token och dina uppgifter går läsbara över hemnätverket. Använd https om du kan. Skicka för att ändå fortsätta."
+      },
+      "spaces": {
+        "title": "Välj utrymmen",
+        "data": {
+          "spaces": "Utrymmen"
+        },
+        "data_description": {
+          "spaces": "Vart och ett får en kalender och en att göra-lista och räknas med i sensorerna."
+        }
+      },
+      "reauth_confirm": {
+        "title": "En ny token behövs",
+        "description": "Token har gått ut eller återkallats. Skapa en ny i Binder under Inställningar, Anslutningar.",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "Skapas i Binder under Inställningar, Anslutningar. Ge den bara de utrymmen och den åtkomst som behövs."
+        }
+      },
+      "reconfigure": {
+        "title": "Ändra anslutningen",
+        "description": "Lämna token tom för att behålla den nuvarande.",
+        "data": {
+          "url": "Adress",
+          "token": "Token"
+        },
+        "data_description": {
+          "url": "Där du öppnar Binder, till exempel {example}.",
+          "token": "Skapas i Binder under Inställningar, Anslutningar. Ge den bara de utrymmen och den åtkomst som behövs."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Kunde inte nå Binder på den här adressen.",
+      "invalid_auth": "Token är ogiltig.",
+      "api_too_old": "Den här Binder är för gammal: dess API är {found} och {required} eller nyare behövs. Uppdatera Binder.",
+      "no_spaces": "Token ger inte åtkomst till något utrymme.",
+      "invalid_url": "Det här är ingen adress.",
+      "https_required": "Använd https. Vanlig http tillåts bara för adresser inom hemnätverket.",
+      "token_required": "Ange en token för den nya adressen.",
+      "choose_space": "Välj minst ett utrymme.",
+      "unknown": "Oväntat fel. Se loggen."
+    },
+    "abort": {
+      "already_configured": "Den här personen är redan inställd.",
+      "reauth_successful": "Den nya token används.",
+      "reconfigure_successful": "Anslutningen ändrades.",
+      "wrong_account": "Token tillhör en annan person än tidigare."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connected": {
+        "name": "Ansluten"
+      }
+    },
+    "sensor": {
+      "cost_month": {
+        "name": "Kostnad denna månad"
+      },
+      "cost_year": {
+        "name": "Kostnad i år"
+      },
+      "running_contracts": {
+        "name": "Löpande avtal per månad"
+      },
+      "office_days": {
+        "name": "Kontorsdagar i år",
+        "unit_of_measurement": "dagar"
+      },
+      "household_credit": {
+        "name": "Uppskattat hushållsavdrag"
+      },
+      "commuting_deduction": {
+        "name": "Uppskattat reseavdrag"
+      },
+      "next_due": {
+        "name": "Nästa förfall"
+      },
+      "overdue": {
+        "name": "Försenade"
+      },
+      "waiting_jobs": {
+        "name": "Väntande jobb"
+      }
+    }
+  },
+  "exceptions": {
+    "cannot_connect": {
+      "message": "Kunde inte nå Binder."
+    },
+    "invalid_auth": {
+      "message": "Token gäller inte längre."
+    },
+    "api_too_old": {
+      "message": "Den här Binder är för gammal: dess API är {found} och {required} eller nyare behövs. Uppdatera Binder."
+    },
+    "no_spaces": {
+      "message": "Token når inte längre de valda utrymmena."
+    },
+    "propose_only": {
+      "message": "Token får bara föreslå ändringar i utrymmet, och detta kan inte föreslås. Skrivåtkomst behövs."
+    },
+    "forbidden": {
+      "message": "Token får inte göra detta. Den får bara läsa utrymmet, eller personens roll tillåter det inte."
+    },
+    "refused": {
+      "message": "Binder nekade: {detail}"
+    },
+    "title_needed": {
+      "message": "En påminnelse behöver en rubrik."
+    },
+    "not_found": {
+      "message": "Påminnelsen finns inte längre i listan."
+    },
+    "only_done": {
+      "message": "En påminnelse kan bara markeras klar från Home Assistant. Ändra den i Binder."
+    },
+    "not_loaded": {
+      "message": "Ingen Binder är inställd och inläst."
+    },
+    "choose_entry": {
+      "message": "Det finns flera Binder. Ange vilken med config_entry_id."
+    },
+    "choose_space": {
+      "message": "Flera utrymmen är valda. Ange vilket med space."
+    },
+    "unknown_space": {
+      "message": "Det finns inget valt utrymme {space}."
+    },
+    "unknown_type": {
+      "message": "Utrymmet har ingen typ {type}."
+    },
+    "not_an_entry": {
+      "message": "Poster av typen {type} är dokument, inte rader."
+    },
+    "unknown_field": {
+      "message": "Typen har inget fält {field}."
+    },
+    "bad_choice": {
+      "message": "Fältet {field} har inget sådant val."
+    },
+    "missing_field": {
+      "message": "Fältet {field} behövs."
+    },
+    "path_not_allowed": {
+      "message": "Home Assistant tillåter inte att sökvägen läses. Lägg till mappen i allowlist_external_dirs."
+    },
+    "no_such_file": {
+      "message": "Det finns ingen läsbar fil på sökvägen."
+    }
+  },
+  "services": {
+    "add_entry": {
+      "name": "Lägg till rad",
+      "description": "Lägger till en rad av valfri radtyp. En token som bara får föreslå gör ett förslag.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Vilken Binder, om det finns flera."
+        },
+        "space": {
+          "name": "Utrymme",
+          "description": "Namn eller id. Behövs inte när bara ett utrymme är valt."
+        },
+        "type": {
+          "name": "Typ",
+          "description": "Till exempel work_hours."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "I dag om det utelämnas."
+        },
+        "fields": {
+          "name": "Fält",
+          "description": "Typens fält."
+        }
+      }
+    },
+    "log_office_day": {
+      "name": "Logga kontorsdag",
+      "description": "Registrerar en kontorsdag för tokens person.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Vilken Binder, om det finns flera."
+        },
+        "space": {
+          "name": "Utrymme",
+          "description": "Namn eller id. Behövs inte när bara ett utrymme är valt."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "I dag om det utelämnas."
+        },
+        "workplace": {
+          "name": "Arbetsplats",
+          "description": "Arbetsplatsdokumentets id."
+        },
+        "way": {
+          "name": "Färdsätt",
+          "description": "Hur du tog dig dit."
+        },
+        "cost": {
+          "name": "Biljettkostnad",
+          "description": "I euro."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "Fritext."
+        },
+        "skip_existing": {
+          "name": "Hoppa över om den finns",
+          "description": "Gör inget om dagen redan är registrerad eller föreslagen."
+        }
+      }
+    },
+    "add_expense": {
+      "name": "Lägg till utgift",
+      "description": "Registrerar en utgift för tokens person.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Vilken Binder, om det finns flera."
+        },
+        "space": {
+          "name": "Utrymme",
+          "description": "Namn eller id. Behövs inte när bara ett utrymme är valt."
+        },
+        "amount": {
+          "name": "Belopp",
+          "description": "I euro."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "I dag om det utelämnas."
+        },
+        "category": {
+          "name": "Kategori",
+          "description": "En av utgiftstypens kategorier."
+        },
+        "shop": {
+          "name": "Butik",
+          "description": "Var det betalades."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "Fritext."
+        },
+        "skip_existing": {
+          "name": "Hoppa över om den finns",
+          "description": "Gör inget om dagen redan har en utgift med samma kategori, butik och anteckning."
+        }
+      }
+    },
+    "upload_file": {
+      "name": "Ladda upp fil",
+      "description": "Skickar en fil från Home Assistant till Binder. Skrivåtkomst behövs.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Vilken Binder, om det finns flera."
+        },
+        "space": {
+          "name": "Utrymme",
+          "description": "Namn eller id. Behövs inte när bara ett utrymme är valt."
+        },
+        "path": {
+          "name": "Sökväg",
+          "description": "En sökväg som Home Assistant får läsa."
+        },
+        "folder": {
+          "name": "Mapp",
+          "description": "Var dokumentet hamnar i utrymmet."
+        }
+      }
+    },
+    "query_records": {
+      "name": "Sök poster",
+      "description": "Söker, grupperar och summerar poster i de valda utrymmena.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Binder",
+          "description": "Vilken Binder, om det finns flera."
+        },
+        "spaces": {
+          "name": "Utrymmen",
+          "description": "Alla valda utrymmen om det utelämnas."
+        },
+        "types": {
+          "name": "Typer",
+          "description": "Posttyper, till exempel expense."
+        },
+        "from": {
+          "name": "Från",
+          "description": "Första dagen."
+        },
+        "to": {
+          "name": "Till",
+          "description": "Sista dagen."
+        },
+        "filters": {
+          "name": "Filter",
+          "description": "Lista med field, operator och values."
+        },
+        "group_by": {
+          "name": "Gruppera efter",
+          "description": "Högst två: fält, year, month, person, space eller type."
+        },
+        "sum": {
+          "name": "Summera",
+          "description": "Tal- och penningfält att summera."
+        },
+        "sort_by": {
+          "name": "Sortera efter",
+          "description": "Ett fält."
+        },
+        "descending": {
+          "name": "Fallande",
+          "description": "Störst eller nyast först."
+        },
+        "limit": {
+          "name": "Gräns",
+          "description": "Högsta antal poster, 0 ger bara summor."
+        },
+        "cursor": {
+          "name": "Markör",
+          "description": "nextCursor från föregående sida."
+        }
+      }
+    }
+  }
+}
