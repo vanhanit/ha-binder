@@ -36,8 +36,8 @@ class FakeBinder:
         self.api_version = API_VERSION
         self.token = TOKEN
         self.spaces = [
-            {"id": HOME, "name": "Home", "role": "editor"},
-            {"id": CABIN, "name": "Cabin", "role": "reader"},
+            {"id": HOME, "name": "Home", "role": "editor", "access": "write"},
+            {"id": CABIN, "name": "Cabin", "role": "reader", "access": "read"},
         ]
         self.reminders: list[dict[str, Any]] = []
         self.calendar: dict[str, list[dict[str, Any]]] = {}
@@ -51,6 +51,7 @@ class FakeBinder:
         # Operation path to (status, code) that it answers with.
         self.fail: dict[str, tuple[int, str]] = {}
         self.propose_only = False
+        self.token_ends: str | None = None
         self.mock: AiohttpClientMocker
 
     def reminder(self, ident: str, date: str, space: str = HOME, **extra: Any) -> None:
@@ -102,11 +103,20 @@ class FakeBinder:
                 "name": "Alex Example",
                 "email": "alex@example.com",
                 "administrator": False,
+                "client": {
+                    "id": str(uuid4()),
+                    "name": "Home Assistant",
+                    "kind": "token",
+                    "grants": [],
+                    "createdAt": "2026-01-01T00:00:00Z",
+                    **({"expiresAt": self.token_ends} if self.token_ends else {}),
+                },
             }
         if path == "/spaces":
             return 200, {"items": self.spaces}
         if path == "/reminders":
-            return 200, {"items": sorted(self.reminders, key=lambda r: r["date"])}
+            due = [r for r in self.reminders if r["spaceId"] == query["spaceId"]]
+            return 200, {"items": sorted(due, key=lambda r: r["date"])}
         if match := re.fullmatch(r"/reminders/([^/]+)/done", path):
             self.reminders = [r for r in self.reminders if r["id"] != match[1]]
             return 204, None
@@ -142,7 +152,7 @@ class FakeBinder:
             return 200, {"items": items, "count": len(items), "sums": [], "groups": []}
         if match := re.fullmatch(r"/spaces/([^/]+)/(\w+)", path):
             return self._in_space(match[1], match[2], query, data, headers)
-        if path == "/proposals":
+        if re.fullmatch(r"/spaces/[^/]+/entries/propose", path):
             ident = str(uuid4())
             self.proposals[ident] = "open"
             return 201, {"id": ident, "status": "open"}
@@ -155,8 +165,6 @@ class FakeBinder:
     def _in_space(
         self, space: str, what: str, query: Any, data: Any, headers: Any
     ) -> tuple[int, Any]:
-        if what == "types":
-            return 200, {"items": TYPES}
         if self.propose_only:
             return 403, {"status": 403, "code": "propose_only", "detail": "Propose."}
         if what == "entries":
@@ -190,33 +198,6 @@ class FakeBinder:
                 "textStatus": "waiting",
             }
         return 404, {"status": 404, "code": "not_found"}
-
-
-def _type(name: str, fields: list[dict[str, Any]], shape: str = "entry") -> Any:
-    return {
-        "name": name,
-        "title": {"en": name.replace("_", " ").title()},
-        "shape": shape,
-        "fields": fields,
-        "builtIn": True,
-        "protected": False,
-        "folder": f"records/{name}",
-    }
-
-
-TYPES = [
-    _type(
-        "expense",
-        [
-            {"name": "amount", "required": True},
-            {"name": "category", "required": False, "choices": [{"value": "food"}]},
-            {"name": "shop", "required": False},
-            {"name": "note", "required": False},
-        ],
-    ),
-    _type("office_day", [{"name": "note", "required": False}]),
-    _type("invoice", [], "document"),
-]
 
 
 @pytest.fixture

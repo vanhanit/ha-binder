@@ -186,7 +186,7 @@ async def test_token_revoked_while_running(
     ("change", "state"),
     [
         ({"down": True}, ConfigEntryState.SETUP_RETRY),
-        ({"api_version": "1.5.0"}, ConfigEntryState.SETUP_ERROR),
+        ({"api_version": "1.6.0"}, ConfigEntryState.SETUP_ERROR),
         ({"token": "other"}, ConfigEntryState.SETUP_ERROR),
     ],
 )
@@ -202,7 +202,7 @@ async def test_setup_fails(
     await setup(hass, entry)
     assert entry.state is state
     if "api_version" in change:
-        assert "1.6.0" in str(entry.reason)
+        assert "1.7.0" in str(entry.reason)
 
 
 async def test_sums_may_fail_alone(

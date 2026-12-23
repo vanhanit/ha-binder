@@ -12,7 +12,7 @@ from homeassistant.exceptions import (
     ConfigEntryError,
     ConfigEntryNotReady,
 )
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
@@ -27,6 +27,7 @@ from .coordinator import (
 from .events import async_setup_events
 from .memory import Memory
 from .services import async_setup_services
+from .token import token_issue
 from .versions import is_supported
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.CALENDAR, Platform.SENSOR, Platform.TODO]
@@ -94,6 +95,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: BinderConfigEntry) -> bo
 
 async def async_unload_entry(hass: HomeAssistant, entry: BinderConfigEntry) -> bool:
     """Unload the platforms. The actions stay and say that nothing is loaded."""
+    ir.async_delete_issue(hass, DOMAIN, token_issue(entry))
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 

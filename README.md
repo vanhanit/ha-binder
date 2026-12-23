@@ -16,7 +16,7 @@
 
 Reminders are read every 5 minutes, calendars every 15 and sums every hour. Nothing is written to Binder unless you or your automation asks.
 
-It needs Binder with API **1.6.0** or newer and Home Assistant 2026.3 or newer. Setup says so when Binder is too old.
+It needs Binder with API **1.7.0** or newer and Home Assistant 2026.3 or newer. Setup says so when Binder is too old.
 
 ## Install
 
@@ -34,7 +34,7 @@ In Binder, open **Settings, Connections** and make a token. Give only the spaces
 | Propose | Also `add_entry`, `log_office_day` and `add_expense`, which become proposals that you approve in Binder |
 | Write | Also adding entries directly, adding and completing reminders, and `upload_file` |
 
-The token acts for you: office days, expenses and tax figures are yours. Binder does not tell a token when it expires, so note the date. When it ends or is revoked, Home Assistant asks for a new one.
+The token acts for you: office days, expenses and tax figures are yours. Two weeks before it ends, a notice under **Settings, System, Repairs** tells you to make a new one. When it has ended or is revoked, Home Assistant asks for a new one.
 
 **Address**: the one where you open Binder, such as `https://binder.example.com`. Plain `http` is accepted only for addresses inside the home network, with a warning, because the token is then not encrypted.
 

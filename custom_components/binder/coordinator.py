@@ -29,6 +29,7 @@ from .const import (
     STATUS_INTERVAL,
 )
 from .memory import Memory
+from .token import warn_before_token_ends
 
 if TYPE_CHECKING:
     from . import BinderConfigEntry
@@ -112,11 +113,10 @@ class StatusCoordinator(BinderCoordinator[StatusData]):
         spaces = {s["id"]: s for s in await self.client.spaces() if s["id"] in chosen}
         if not spaces:
             raise UpdateFailed(translation_domain=DOMAIN, translation_key="no_spaces")
-        reminders = [
-            r
-            for r in await self.client.reminders(REMINDER_DAYS)
-            if r["spaceId"] in spaces
-        ]
+        due = await asyncio.gather(
+            *(self.client.reminders(space, REMINDER_DAYS) for space in spaces)
+        )
+        reminders = sorted((r for some in due for r in some), key=lambda r: r["date"])
         jobs = await asyncio.gather(
             *(self.client.jobs(space, "waiting") for space in spaces)
         )
@@ -154,7 +154,7 @@ class CalendarCoordinator(BinderCoordinator[dict[str, list[CalendarItem]]]):
 
 
 class FiguresCoordinator(BinderCoordinator[FiguresData]):
-    """Costs, office days and tax."""
+    """Costs, office days and tax. Also sees when the token soon ends."""
 
     def __init__(
         self,
@@ -170,6 +170,7 @@ class FiguresCoordinator(BinderCoordinator[FiguresData]):
         self._me = me
 
     async def _fetch(self) -> FiguresData:
+        warn_before_token_ends(self.hass, self.config_entry, await self.client.me())
         today = dt_util.now().date()
         spaces = list(self._status.data.spaces)
         reports = await asyncio.gather(

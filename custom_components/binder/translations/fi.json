@@ -146,21 +146,6 @@
     "unknown_space": {
       "message": "Valittua tilaa {space} ei ole."
     },
-    "unknown_type": {
-      "message": "Tilassa ei ole tyyppiä {type}."
-    },
-    "not_an_entry": {
-      "message": "Tyypin {type} tietueet ovat asiakirjoja, eivät rivejä."
-    },
-    "unknown_field": {
-      "message": "Tyypissä ei ole kenttää {field}."
-    },
-    "bad_choice": {
-      "message": "Kentässä {field} ei ole tällaista vaihtoehtoa."
-    },
-    "missing_field": {
-      "message": "Kenttä {field} tarvitaan."
-    },
     "path_not_allowed": {
       "message": "Home Assistant ei salli tämän polun lukemista. Lisää kansio asetukseen allowlist_external_dirs."
     },
@@ -346,6 +331,12 @@
           "description": "Edellisen sivun nextCursor."
         }
       }
+    }
+  },
+  "issues": {
+    "token_ends": {
+      "title": "Kohteen {name} tunnus vanhenee {date}",
+      "description": "Sen jälkeen Home Assistant ei voi enää lukea tai kirjoittaa Binderissa.\n\nAvaa Binderissa Asetukset, Yhteydet ja luo uusi tunnus samoille tiloille. Avaa sitten Home Assistantissa Asetukset, Laitteet ja palvelut, Binder, valitse Määritä uudelleen ja liitä tunnus."
     }
   }
 }

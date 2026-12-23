@@ -146,21 +146,6 @@
     "unknown_space": {
       "message": "Det finns inget valt utrymme {space}."
     },
-    "unknown_type": {
-      "message": "Utrymmet har ingen typ {type}."
-    },
-    "not_an_entry": {
-      "message": "Poster av typen {type} är dokument, inte rader."
-    },
-    "unknown_field": {
-      "message": "Typen har inget fält {field}."
-    },
-    "bad_choice": {
-      "message": "Fältet {field} har inget sådant val."
-    },
-    "missing_field": {
-      "message": "Fältet {field} behövs."
-    },
     "path_not_allowed": {
       "message": "Home Assistant tillåter inte att sökvägen läses. Lägg till mappen i allowlist_external_dirs."
     },
@@ -346,6 +331,12 @@
           "description": "nextCursor från föregående sida."
         }
       }
+    }
+  },
+  "issues": {
+    "token_ends": {
+      "title": "Token för {name} slutar gälla {date}",
+      "description": "Därefter kan Home Assistant inte längre läsa eller skriva i Binder.\n\nÖppna Inställningar, Anslutningar i Binder och skapa en ny token med samma utrymmen. Öppna sedan Inställningar, Enheter och tjänster, Binder i Home Assistant, välj Konfigurera om och klistra in den."
     }
   }
 }

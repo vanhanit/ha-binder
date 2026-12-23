@@ -9,8 +9,8 @@ from typing import Final
 DOMAIN: Final = "binder"
 LOGGER = logging.getLogger(__package__)
 
-# The oldest API that has everything used here: costs, calendar, reminders and tax.
-MIN_API_VERSION: Final = "1.6.0"
+# The oldest API that has everything used here, such as when the token ends.
+MIN_API_VERSION: Final = "1.7.0"
 
 CONF_SPACES: Final = "spaces"
 
@@ -29,4 +29,5 @@ CURRENCY: Final = "EUR"
 
 EVENT_REMINDER_DUE: Final = "binder_reminder_due"
 
-ACCESS_WRITE: Final = ("editor", "owner")
+# Long enough to make a new token before the old one ends.
+TOKEN_WARNING: Final = timedelta(days=14)

@@ -146,21 +146,6 @@
     "unknown_space": {
       "message": "There is no chosen space {space}."
     },
-    "unknown_type": {
-      "message": "The space has no type {type}."
-    },
-    "not_an_entry": {
-      "message": "Records of the type {type} are documents, not entries."
-    },
-    "unknown_field": {
-      "message": "The type has no field {field}."
-    },
-    "bad_choice": {
-      "message": "The field {field} has no such choice."
-    },
-    "missing_field": {
-      "message": "The field {field} is needed."
-    },
     "path_not_allowed": {
       "message": "Home Assistant does not allow reading this path. Add its folder to allowlist_external_dirs."
     },
@@ -346,6 +331,12 @@
           "description": "nextCursor of the page before."
         }
       }
+    }
+  },
+  "issues": {
+    "token_ends": {
+      "title": "The token of {name} ends on {date}",
+      "description": "After that Home Assistant can no longer read or write in Binder.\n\nIn Binder, open Settings, Connections and make a new token with the same spaces. Then open Settings, Devices & services, Binder in Home Assistant, choose Reconfigure and paste it."
     }
   }
 }

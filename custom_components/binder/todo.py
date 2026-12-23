@@ -18,7 +18,7 @@ from homeassistant.util import dt as dt_util, slugify
 
 from . import BinderConfigEntry
 from .client import BinderError
-from .const import ACCESS_WRITE, DOMAIN
+from .const import DOMAIN
 from .coordinator import StatusCoordinator
 from .entity import BinderSpaceEntity
 from .errors import translate
@@ -46,7 +46,7 @@ class BinderTodo(BinderSpaceEntity[StatusCoordinator], TodoListEntity):
         """Items can be made when the token may write."""
         features = TodoListEntityFeature.UPDATE_TODO_ITEM
         space = self.coordinator.data.spaces.get(self.space_id)
-        if space and space["role"] in ACCESS_WRITE:
+        if space and space.get("access") == "write":
             features |= (
                 TodoListEntityFeature.CREATE_TODO_ITEM
                 | TodoListEntityFeature.SET_DUE_DATE_ON_ITEM

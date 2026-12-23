@@ -17,7 +17,6 @@ from .api.models import (
     CalendarItemList,
     CostReport,
     CreateDocument,
-    CreateProposal,
     Document,
     FileInfo,
     Job,
@@ -29,8 +28,6 @@ from .api.models import (
     RecordList,
     RecordPage,
     RecordQuery,
-    RecordType,
-    RecordTypeList,
     Reminder,
     ReminderList,
     Space,
@@ -150,9 +147,11 @@ class BinderClient:
         """List the spaces that the token reaches."""
         return cast(SpaceList, await self._request("listSpaces"))["items"]
 
-    async def reminders(self, days: int) -> list[Reminder]:
-        """List what is due, soonest first."""
-        answer = await self._request("listReminders", query={"days": days})
+    async def reminders(self, space_id: str, days: int) -> list[Reminder]:
+        """List what is due in a space, soonest first."""
+        answer = await self._request(
+            "listReminders", query={"spaceId": space_id, "days": days}
+        )
         return cast(ReminderList, answer)["items"]
 
     async def finish_reminder(self, reminder_id: str) -> None:
@@ -217,11 +216,6 @@ class BinderClient:
             query["cursor"] = cursor
         return items
 
-    async def record_types(self, space_id: str) -> list[RecordType]:
-        """List the types of a space."""
-        answer = await self._request("listRecordTypes", path={"spaceId": space_id})
-        return cast(RecordTypeList, answer)["items"]
-
     async def add_entries(
         self, space_id: str, type_name: str, entries: list[NewEntry]
     ) -> list[Record]:
@@ -233,6 +227,17 @@ class BinderClient:
         )
         return cast(RecordList, answer)["items"]
 
+    async def propose_entries(
+        self, space_id: str, type_name: str, entries: list[NewEntry]
+    ) -> str:
+        """Suggest entries that a person decides about. Return the proposal's id."""
+        answer = await self._request(
+            "proposeEntries",
+            path={"spaceId": space_id},
+            body={"type": type_name, "entries": entries},
+        )
+        return cast(Proposal, answer)["id"]
+
     async def create_document(
         self, space_id: str, document: CreateDocument
     ) -> Document:
@@ -241,10 +246,6 @@ class BinderClient:
             "createDocument", path={"spaceId": space_id}, body=document
         )
         return cast(Document, answer)
-
-    async def create_proposal(self, proposal: CreateProposal) -> Proposal:
-        """Suggest a change that a person decides about."""
-        return cast(Proposal, await self._request("createProposal", body=proposal))
 
     async def proposal_status(self, proposal_id: str) -> str:
         """Read what became of a proposal."""

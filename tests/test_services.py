@@ -75,16 +75,12 @@ async def test_propose(hass: HomeAssistant, binder: FakeBinder) -> None:
     data = {"space": HOME, "date": "2026-02-28", "amount": 5, "skip_existing": True}
     result = await call(hass, "add_expense", **data)
     assert result["result"] == "proposed"
-    (proposal,) = binder.posted("/proposals")
-    assert proposal["action"] == "create"
-    assert proposal["spaceId"] == HOME
-    document = proposal["document"]
-    assert document["path"].startswith("records/expense/2026/2026-02-alex-example-")
-    assert document["type"] == "expense"
-    assert document["fields"]["month"] == "2026-02"
-    (entry,) = document["fields"]["entries"]
-    assert entry["date"] == "2026-02-28"
-    assert entry["amount"] == 5
+    assert binder.posted(f"/spaces/{HOME}/entries/propose") == [
+        {
+            "type": "expense",
+            "entries": [{"date": "2026-02-28", "fields": {"amount": 5.0}}],
+        }
+    ]
     # Waiting or approved, it is not proposed again.
     assert (await call(hass, "add_expense", **data))["result"] == "skipped"
     # Turned down or gone, it is.
@@ -96,28 +92,12 @@ async def test_propose(hass: HomeAssistant, binder: FakeBinder) -> None:
     assert (await call(hass, "add_expense", **data))["result"] == "proposed"
 
 
-@pytest.mark.parametrize(
-    ("kind", "fields", "key"),
-    [
-        ("meter", {}, "unknown_type"),
-        ("invoice", {}, "not_an_entry"),
-        ("expense", {"amount": 1, "colour": "red"}, "unknown_field"),
-        ("expense", {"amount": 1, "category": "cars"}, "bad_choice"),
-        ("expense", {}, "missing_field"),
-    ],
-)
-async def test_propose_refuses_what_does_not_fit(
-    hass: HomeAssistant,
-    binder: FakeBinder,
-    kind: str,
-    fields: dict[str, Any],
-    key: str,
-) -> None:
+async def test_refused_proposal(hass: HomeAssistant, binder: FakeBinder) -> None:
     binder.propose_only = True
+    binder.fail[f"/spaces/{HOME}/entries/propose"] = (400, "invalid_request")
     with pytest.raises(ServiceValidationError) as error:
-        await call(hass, "add_entry", space=HOME, type=kind, fields=fields)
-    assert error.value.translation_key == key
-    assert not binder.posted("/proposals")
+        await call(hass, "add_entry", space=HOME, type="meter", fields={})
+    assert error.value.translation_key == "refused"
 
 
 @pytest.mark.parametrize(

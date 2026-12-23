@@ -8,30 +8,14 @@ from typing import Any, Literal, NotRequired, TypedDict
 class SystemStatus(TypedDict):
     serverVersion: str
     apiVersion: str
+    maxUploadBytes: NotRequired[int]
 
 
 type SpaceRole = Literal['reader', 'editor', 'owner']
 
 
-class Space(TypedDict):
-    id: str
-    name: str
-    role: SpaceRole
-
-
-class SpaceList(TypedDict):
-    items: list[Space]
-
-
 class CreateSpace(TypedDict):
     name: str
-
-
-class Me(TypedDict):
-    id: str
-    name: str
-    email: str
-    administrator: bool
 
 
 class Person(TypedDict):
@@ -237,6 +221,7 @@ class RecordType(TypedDict):
     shape: RecordShape
     fields: list[FieldType]
     builtIn: bool
+    hasBuiltIn: NotRequired[bool]
     dateField: NotRequired[str]
     folder: NotRequired[str]
     protected: bool
@@ -467,6 +452,7 @@ class CostReport(TypedDict):
     categories: list[CostCategory]
     running: list[RunningCost]
     skipped: NotRequired[int]
+    sameBill: NotRequired[int]
 
 
 class CalendarItem(TypedDict):
@@ -570,6 +556,94 @@ class RemoveDevice(TypedDict):
     endpoint: str
 
 
+type WebhookEvent = Literal[
+    'document_created',
+    'document_changed',
+    'document_deleted',
+    'entries_changed',
+    'file_uploaded',
+    'job_created',
+    'job_finished',
+    'proposal_created',
+    'reminder_due',
+]
+
+
+class Webhook(TypedDict):
+    id: str
+    name: str
+    host: str
+    events: list[WebhookEvent]
+    active: bool
+    createdAt: str
+    lastAt: NotRequired[str]
+    lastStatus: NotRequired[int]
+
+
+class WebhookList(TypedDict):
+    items: list[Webhook]
+
+
+class CreateWebhook(TypedDict):
+    name: str
+    url: str
+    events: list[WebhookEvent]
+
+
+class NewWebhook(TypedDict):
+    webhook: Webhook
+    secret: str
+
+
+type SourceKind = Literal['http', 'mcp']
+
+
+class SourceField(TypedDict):
+    field: str
+    path: NotRequired[str]
+    value: NotRequired[str]
+
+
+class SetSource(TypedDict):
+    name: str
+    kind: SourceKind
+    url: str
+    header: NotRequired[str]
+    secret: NotRequired[str]
+    tool: NotRequired[str]
+    arguments: NotRequired[str]
+    items: NotRequired[str]
+    key: NotRequired[str]
+    type: str
+    fields: list[SourceField]
+    hours: int
+
+
+class Source(TypedDict):
+    id: str
+    name: str
+    kind: SourceKind
+    url: str
+    header: NotRequired[str]
+    hasSecret: bool
+    tool: NotRequired[str]
+    arguments: NotRequired[str]
+    items: NotRequired[str]
+    key: NotRequired[str]
+    type: str
+    fields: list[SourceField]
+    hours: int
+    failing: bool
+    problem: NotRequired[str]
+    lastAt: NotRequired[str]
+    added: NotRequired[int]
+    changed: NotRequired[int]
+
+
+class SourceList(TypedDict):
+    items: list[Source]
+
+
 class DocumentSummary(TypedDict):
     id: str
     spaceId: str
@@ -660,6 +734,25 @@ class Problem(TypedDict):
     detail: NotRequired[str]
     instance: NotRequired[str]
     code: NotRequired[str]
+
+
+class Space(TypedDict):
+    id: str
+    name: str
+    role: SpaceRole
+    access: NotRequired[GrantAccess]
+
+
+class SpaceList(TypedDict):
+    items: list[Space]
+
+
+class Me(TypedDict):
+    id: str
+    name: str
+    email: str
+    administrator: bool
+    client: NotRequired[Connection]
 
 
 class ProposalDetail(TypedDict):
@@ -754,6 +847,12 @@ class TaxSummary(TypedDict):
     commuting: NotRequired[CommutingSummary]
     household: NotRequired[HouseholdSummary]
     sources: list[TaxSource]
+
+
+class SourceTrial(TypedDict):
+    items: list[NewEntry]
+    problems: list[str]
+    answer: NotRequired[str]
 
 
 class Revision(TypedDict):

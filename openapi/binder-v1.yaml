@@ -1,11 +1,13 @@
 openapi: 3.0.3
 info:
   title: Binder API
-  version: 1.6.0
+  version: 1.7.0
   description: |
     The only source for the Binder REST API. Server and client code is generated from this file.
 
     Additions stay in v1. A breaking change needs a new major version beside this one.
+    An answer may get more optional fields within v1, so a client has to ignore the ones it does not know.
+    In a request, unknown fields are refused.
   license:
     name: Private
     url: https://github.com/vanhanit/binder
@@ -38,6 +40,10 @@ tags:
     description: Everything with a date
   - name: Reminders
     description: What needs attention, and how to tell people about it
+  - name: Webhooks
+    description: Tells other programs when something happens
+  - name: Sources
+    description: Records that are read from other services at set times
   - name: Activity
     description: What was done, by whom and through which client
   - name: Documents
@@ -943,6 +949,7 @@ paths:
       operationId: listReminders
       summary: List what is due for the user, soonest first. What is done or put off is left out
       parameters:
+        - $ref: '#/components/parameters/InSpace'
         - name: days
           in: query
           required: false
@@ -1048,6 +1055,174 @@ paths:
       responses:
         '204':
           description: Removed
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/entries/propose:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    post:
+      tags: [Records]
+      operationId: proposeEntries
+      summary: Suggest entries of one type and month, for a person to approve
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AddEntries' }
+      responses:
+        '201':
+          description: Suggested
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Proposal' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/webhooks:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Webhooks]
+      operationId: listWebhooks
+      summary: List them. Only owners, in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WebhookList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Webhooks]
+      operationId: createWebhook
+      summary: Tell an address when something happens. Only owners, in person. The secret is shown only now
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateWebhook' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NewWebhook' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/webhooks/{webhookId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/WebhookId'
+    delete:
+      tags: [Webhooks]
+      operationId: deleteWebhook
+      summary: Stop telling it. Only owners, in person
+      responses:
+        '204':
+          description: Deleted
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/webhooks/{webhookId}/test:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/WebhookId'
+    post:
+      tags: [Webhooks]
+      operationId: testWebhook
+      summary: Send a test now, and turn it on again if it was stopped. Only owners, in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Webhook' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/sources:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    get:
+      tags: [Sources]
+      operationId: listSources
+      summary: List them. Only owners, in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourceList' }
+        default: { $ref: '#/components/responses/Problem' }
+    post:
+      tags: [Sources]
+      operationId: createSource
+      summary: Read records from another service. Only owners, in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetSource' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Source' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/sources/try:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+    post:
+      tags: [Sources]
+      operationId: trySource
+      summary: Read once and show what would be recorded, without recording it. Only owners, in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetSource' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SourceTrial' }
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/sources/{sourceId}:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/SourceId'
+    put:
+      tags: [Sources]
+      operationId: updateSource
+      summary: Change it. A secret that is missing stays as it is, unless the address has another host. Only owners, in person
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetSource' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Source' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      tags: [Sources]
+      operationId: deleteSource
+      summary: Stop reading. What was recorded stays. Only owners, in person
+      responses:
+        '204':
+          description: Deleted
+        default: { $ref: '#/components/responses/Problem' }
+  /spaces/{spaceId}/sources/{sourceId}/run:
+    parameters:
+      - $ref: '#/components/parameters/SpaceId'
+      - $ref: '#/components/parameters/SourceId'
+    post:
+      tags: [Sources]
+      operationId: runSource
+      summary: Read now. Only owners, in person
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Source' }
         default: { $ref: '#/components/responses/Problem' }
   /activity:
     get:
@@ -1434,6 +1609,18 @@ components:
       required: true
       description: The reminder
       schema: { type: string, maxLength: 200 }
+    WebhookId:
+      name: webhookId
+      in: path
+      required: true
+      description: The webhook
+      schema: { type: string, format: uuid }
+    SourceId:
+      name: sourceId
+      in: path
+      required: true
+      description: The source
+      schema: { type: string, format: uuid }
     RevisionId:
       name: revisionId
       in: path
@@ -1508,6 +1695,7 @@ components:
           type: string
           description: Version of this specification
           example: 1.0.0
+        maxUploadBytes: { type: integer, format: int64, description: The largest file that can be uploaded }
     SpaceRole:
       type: string
       description: A reader can read, an editor can also change, an owner can also manage the space
@@ -1520,6 +1708,7 @@ components:
         id: { type: string, format: uuid }
         name: { type: string }
         role: { $ref: '#/components/schemas/SpaceRole' }
+        access: { $ref: '#/components/schemas/GrantAccess' }
     SpaceList:
       type: object
       additionalProperties: false
@@ -1543,6 +1732,7 @@ components:
         name: { type: string }
         email: { type: string }
         administrator: { type: boolean }
+        client: { $ref: '#/components/schemas/Connection' }
     Person:
       type: object
       additionalProperties: false
@@ -1833,6 +2023,7 @@ components:
         shape: { $ref: '#/components/schemas/RecordShape' }
         fields: { type: array, items: { $ref: '#/components/schemas/FieldType' } }
         builtIn: { type: boolean, description: Whether it comes with Binder and is not changed in this space }
+        hasBuiltIn: { type: boolean, description: Whether taking away the change of this space brings back one that comes with Binder }
         dateField: { type: string, description: The field that says when it happened }
         folder: { type: string, description: Where new ones go }
         protected: { type: boolean, description: Whether new ones are protected }
@@ -2207,6 +2398,7 @@ components:
         categories: { type: array, items: { $ref: '#/components/schemas/CostCategory' } }
         running: { type: array, items: { $ref: '#/components/schemas/RunningCost' }, description: 'Contracts that are valid now, as a cost for each month' }
         skipped: { type: integer, format: int32, description: Records left out because something in them does not fit }
+        sameBill: { type: integer, format: int32, description: Records left out because the same bill is there twice }
     CalendarItem:
       type: object
       additionalProperties: false
@@ -2345,6 +2537,114 @@ components:
       required: [endpoint]
       properties:
         endpoint: { type: string, minLength: 1, maxLength: 1000 }
+    WebhookEvent:
+      type: string
+      description: What happened
+      enum: [document_created, document_changed, document_deleted, entries_changed, file_uploaded, job_created, job_finished, proposal_created, reminder_due]
+    Webhook:
+      type: object
+      additionalProperties: false
+      required: [id, name, host, events, active, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        host: { type: string, description: The rest of the address is secret }
+        events: { type: array, items: { $ref: '#/components/schemas/WebhookEvent' } }
+        active: { type: boolean, description: 'False after it failed for three days, until it is tested' }
+        createdAt: { type: string, format: date-time }
+        lastAt: { type: string, format: date-time }
+        lastStatus: { type: integer, format: int32, description: 'HTTP status of the last answer, or 0 when there was none' }
+    WebhookList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Webhook' }
+    CreateWebhook:
+      type: object
+      additionalProperties: false
+      required: [name, url, events]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        url: { type: string, format: uri, maxLength: 2000 }
+        events: { type: array, minItems: 1, maxItems: 20, items: { $ref: '#/components/schemas/WebhookEvent' } }
+    NewWebhook:
+      type: object
+      additionalProperties: false
+      required: [webhook, secret]
+      properties:
+        webhook: { $ref: '#/components/schemas/Webhook' }
+        secret: { type: string, description: 'Signs every message, as Standard Webhooks says' }
+    SourceKind:
+      type: string
+      description: http reads JSON from an address, mcp calls a tool of an MCP server
+      enum: [http, mcp]
+    SourceField:
+      type: object
+      additionalProperties: false
+      required: [field]
+      properties:
+        field: { type: string, maxLength: 50, description: 'Of the record type, or date' }
+        path: { type: string, maxLength: 200, description: 'Where it is in an item, for example price.total' }
+        value: { type: string, maxLength: 1000, description: 'The same for all, instead of a path' }
+    SetSource:
+      type: object
+      additionalProperties: false
+      required: [name, kind, url, type, fields, hours]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        kind: { $ref: '#/components/schemas/SourceKind' }
+        url: { type: string, format: uri, maxLength: 2000 }
+        header: { type: string, maxLength: 100, description: 'Name of the header with the secret. Authorization when missing' }
+        secret: { type: string, maxLength: 4000, description: 'Never shown again' }
+        tool: { type: string, maxLength: 200, description: 'For mcp, the tool to call' }
+        arguments: { type: string, maxLength: 4000, description: 'For mcp, a JSON object' }
+        items: { type: string, maxLength: 200, description: 'Path to the list. The whole answer is one item when missing' }
+        key: { type: string, maxLength: 200, description: 'Path to what tells one item from the others. The date when missing' }
+        type: { type: string, maxLength: 50, description: 'Record type whose records are entries' }
+        fields: { type: array, minItems: 1, maxItems: 50, items: { $ref: '#/components/schemas/SourceField' } }
+        hours: { type: integer, format: int32, minimum: 1, maximum: 744, description: Between readings }
+    Source:
+      type: object
+      additionalProperties: false
+      required: [id, name, kind, url, hasSecret, type, fields, hours, failing]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        kind: { $ref: '#/components/schemas/SourceKind' }
+        url: { type: string }
+        header: { type: string }
+        hasSecret: { type: boolean }
+        tool: { type: string }
+        arguments: { type: string }
+        items: { type: string }
+        key: { type: string }
+        type: { type: string }
+        fields: { type: array, items: { $ref: '#/components/schemas/SourceField' } }
+        hours: { type: integer, format: int32 }
+        failing: { type: boolean }
+        problem: { type: string, description: Why the last reading failed }
+        lastAt: { type: string, format: date-time }
+        added: { type: integer, format: int32, description: By the last reading }
+        changed: { type: integer, format: int32, description: By the last reading }
+    SourceList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Source' }
+    SourceTrial:
+      type: object
+      additionalProperties: false
+      required: [items, problems]
+      properties:
+        items: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/NewEntry' }, description: 'The first ones, as they would be recorded' }
+        problems: { type: array, maxItems: 20, items: { type: string } }
+        answer: { type: string, description: 'The beginning of what the service answered, to find the paths in' }
     DocumentSummary:
       type: object
       additionalProperties: false
