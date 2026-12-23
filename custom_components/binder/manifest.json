@@ -1,7 +1,9 @@
 {
   "domain": "binder",
   "name": "Binder",
-  "codeowners": ["@vanhanit"],
+  "codeowners": [
+    "@vanhanit"
+  ],
   "config_flow": true,
   "documentation": "https://github.com/vanhanit/ha-binder",
   "integration_type": "service",
