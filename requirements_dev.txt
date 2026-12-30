@@ -1,1 +1,1 @@
-datamodel-code-generator==0.115.0
+datamodel-code-generator==0.117.0
